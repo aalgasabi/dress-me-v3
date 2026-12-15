@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Dress Me</title>
+<meta name="claude:search" content="Dress Me v3: iPad smart-mirror styling app with a live camera body scan. On-device pose detection reads body shape, height, skin tone and hair color, then gives adjustable outfit, color and shopping suggestions by occasion, style and modesty. Clean iOS-style interface, white cards with purple accents.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dress Me">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F4F3F7">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brand:#7B3FC4; --brand-2:#9C6BE3; --brand-soft:#F1EAFB;
+    --bg:#F4F3F7; --card:#FFFFFF; --text:#17141F; --sub:#6E6880; --line:rgba(23,20,31,.08);
+    --ink:#FFFFFF; --ink-2:#FFFFFF; --ink-3:#FFFFFF;
+    --paper:var(--text); --lilac:var(--brand); --text-dim:var(--sub); --hair:var(--line);
+    --gold:#B8862B; --gold-soft:#E7CE8D; --blush:#D98B6C; --cool:#7FA0C2; --bold:#9B3350;
+    --shadow:0 1px 2px rgba(23,20,31,.05), 0 6px 18px rgba(23,20,31,.05);
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,"Segoe UI",Roboto,sans-serif;
+    --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{margin:0; background:#E9E7EF; color:var(--text); font:15px/1.45 var(--font); -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;}
+  img{max-width:100%;}
+  [hidden]{display:none!important;}
+  button,input,select{font-family:inherit;}
+  ::selection{background:var(--brand); color:#fff;}
+
+  .stage{min-height:100%; display:flex; align-items:center; justify-content:center; padding:32px 16px;}
+  .phone{
+    width:min(390px, 94vw); height:min(844px, 90dvh);
+    background:var(--bg); border-radius:46px; border:10px solid #121016;
+    box-shadow:0 30px 70px -25px rgba(23,20,31,.45);
+    display:flex; flex-direction:column; overflow:hidden; position:relative;
+  }
+
+  .topbar{
+    padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 10px;
+    display:flex; align-items:center; justify-content:space-between; flex-shrink:0;
+    background:rgba(244,243,247,.92); -webkit-backdrop-filter:saturate(180%) blur(16px); backdrop-filter:saturate(180%) blur(16px);
+  }
+  .brandrow{display:flex; align-items:center; gap:8px;}
+  .wordmark{display:flex; align-items:center; gap:8px; font:700 17px/1 var(--display); letter-spacing:-.015em; color:var(--text);}
+  .wordmark::before{content:""; width:26px; height:26px; border-radius:8px; background:url(icon-180.png) center/cover; box-shadow:0 2px 6px rgba(123,63,196,.35);}
+  .dots{display:flex; gap:5px; align-items:center;}
+  .dot{width:6px; height:6px; border-radius:99px; background:rgba(23,20,31,.15); transition:all .3s;}
+  .dot.active{width:18px; background:var(--brand);}
+  .dot.done{background:var(--brand-2);}
+
+  #screen{flex:1; overflow-y:auto; padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 24px); scrollbar-width:none;}
+  #screen::-webkit-scrollbar{display:none;}
+
+  .tabbar{
+    display:flex; flex-shrink:0; border-top:1px solid var(--line);
+    padding:6px 4px calc(env(safe-area-inset-bottom,0px) + 6px);
+    background:rgba(255,255,255,.92); -webkit-backdrop-filter:saturate(180%) blur(16px); backdrop-filter:saturate(180%) blur(16px);
+  }
+  .tab{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; background:none; border:none; color:#8F8A9C; font-size:10px; font-weight:500; padding:4px 0; cursor:pointer;}
+  .tab svg{width:24px; height:24px;}
+  .tab.active{color:var(--brand);}
+  .tab:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
+
+  h1.screen-title{font:700 28px/1.12 var(--display); letter-spacing:-.022em; margin:8px 0 6px; color:var(--text);}
+  p.screen-sub{font-size:15px; line-height:1.45; color:var(--sub); margin:0 0 16px;}
+
+  .btn{width:100%; min-height:50px; border:none; border-radius:14px; padding:12px 18px; font-weight:600; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:transform .12s ease, opacity .12s ease;}
+  .btn:active{transform:scale(.98); opacity:.9;}
+  .btn-primary{background:var(--brand); color:#fff; box-shadow:0 8px 18px -8px rgba(123,63,196,.6);}
+  .btn-ghost{background:var(--brand-soft); color:var(--brand);}
+  .btn-sm{width:auto; min-height:32px; padding:0 14px; font-size:13px; border-radius:99px; box-shadow:none;}
+  .btn[disabled]{opacity:.5; cursor:default;}
+
+  .mirror-frame{
+    position:relative; border-radius:22px; height:340px; margin-bottom:16px;
+    background:linear-gradient(180deg,#3B2266,#170E24); overflow:hidden;
+    display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow);
+  }
+  .scan-bg{position:absolute; inset:-30px; background-size:cover; background-position:center; filter:blur(24px) brightness(.72) saturate(1.1); transform:scale(1.15);}
+  .scan-photo{position:relative; z-index:1; height:100%; width:auto; object-fit:contain; -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent); mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);}
+  .peng{height:100%; width:auto; position:relative; z-index:1;}
+  .peng .walk{animation:pgWalk 6s ease-in-out infinite;}
+  .peng .wad{transform-box:fill-box; transform-origin:50% 100%; animation:pgWad 6s linear infinite;}
+  .peng .flip{transform-box:fill-box; transform-origin:50% 8%; animation:pgWave 6s ease-in-out infinite;}
+  .peng .guide{animation:pgGuide 6s ease-in-out infinite;}
+  .peng .spot{animation:pgSpot 6s ease-in-out infinite;}
+  .peng .ok{transform-box:fill-box; transform-origin:center; animation:pgOk 6s ease-out infinite;}
+  .peng.still .walk, .peng.still .wad, .peng.still .flip{animation:none;}
+  .peng.still .ok{display:none;}
+  .peng .blink{transform-box:fill-box; transform-origin:center; animation:pgBlink 3s infinite;}
+  @keyframes pgWalk{0%{transform:translateX(-210px); opacity:0;} 6%{opacity:1;} 36%{transform:translateX(0);} 92%{transform:translateX(0); opacity:1;} 100%{transform:translateX(0); opacity:0;}}
+  @keyframes pgWad{0%,8%,16%,24%,32%{transform:rotate(-7deg);} 4%,12%,20%,28%{transform:rotate(7deg);} 36%,100%{transform:rotate(0);}}
+  @keyframes pgWave{0%,48%,74%,100%{transform:rotate(0);} 52%,60%,68%{transform:rotate(-60deg);} 56%,64%{transform:rotate(-32deg);}}
+  @keyframes pgGuide{0%,36%{stroke:rgba(255,255,255,.45);} 42%,92%{stroke:#C9A8FF;} 100%{stroke:rgba(255,255,255,.45);}}
+  @keyframes pgSpot{0%,36%{fill:rgba(255,255,255,.05);} 42%,92%{fill:rgba(201,168,255,.3);} 100%{fill:rgba(255,255,255,.05);}}
+  @keyframes pgOk{0%,40%{transform:scale(0); opacity:0;} 46%{transform:scale(1.2); opacity:1;} 50%,90%{transform:scale(1); opacity:1;} 100%{transform:scale(1); opacity:0;}}
+  @keyframes pgBlink{0%,92%,100%{transform:scaleY(1);} 95%{transform:scaleY(.1);}}
+  .silhouette{width:92px; height:92px; color:rgba(255,255,255,.6);}
+  .scanline{
+    position:absolute; left:4%; right:4%; height:2px; z-index:2;
+    background:linear-gradient(90deg, transparent, #C9A8FF, transparent);
+    box-shadow:0 0 18px 3px rgba(170,120,255,.75);
+    animation:sweep 1.6s ease-in-out infinite;
+  }
+  @keyframes sweep{0%{top:8%;} 50%{top:90%;} 100%{top:8%;}}
+  .scan-status{
+    position:absolute; bottom:12px; left:50%; transform:translateX(-50%); z-index:3; white-space:nowrap; max-width:92%; overflow:hidden; text-overflow:ellipsis;
+    background:rgba(20,14,30,.55); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    color:#fff; font-size:12px; font-weight:600; padding:6px 12px; border-radius:99px;
+  }
+  .consent{display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--sub); line-height:1.4; margin-bottom:16px;}
+  .consent input{margin-top:2px; accent-color:var(--brand); width:18px; height:18px;}
+
+  .swatchrow{display:flex; gap:10px; margin:12px 0 2px;}
+  .swatch{display:flex; flex-direction:column; align-items:center; gap:6px; flex:1;}
+  .swatch-dot{width:42px; height:42px; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(23,20,31,.08);}
+  .swatch span{font-size:11px; font-weight:600; color:var(--sub);}
+
+  .result-card{background:var(--card); border-radius:18px; padding:16px; margin-bottom:12px; box-shadow:var(--shadow);}
+  .result-label{font-size:13px; font-weight:600; color:var(--sub); margin-bottom:4px;}
+  .result-value{font:600 17px/1.3 var(--display); letter-spacing:-.01em; margin:0 0 2px;}
+
+  .pick-row{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  .pick-item{flex:1 1 64px; background:var(--bg); border-radius:12px; padding:10px 6px; display:flex; flex-direction:column; align-items:center; gap:6px;}
+  .pick-item svg{width:30px; height:30px;}
+  .pick-item span{font-size:11px; color:var(--sub); text-align:center; line-height:1.25;}
+
+  .today-hero{background:var(--card); border-radius:20px; padding:16px; margin-bottom:14px; box-shadow:var(--shadow);}
+  .vibe-tag{display:inline-block; font-size:12px; font-weight:600; color:var(--brand); background:var(--brand-soft); padding:4px 10px; border-radius:99px;}
+  .outfit-row{display:flex; gap:10px; margin:14px 0 4px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none;}
+  .outfit-piece{flex:0 0 auto; width:88px; background:var(--bg); border-radius:14px; padding:10px 8px; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;}
+  .outfit-piece .thumb{width:54px; height:54px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:#fff; overflow:hidden;}
+  .outfit-piece .thumb img{width:100%; height:100%; object-fit:cover;}
+  .outfit-piece .thumb svg{width:30px; height:30px;}
+  .outfit-piece .pname{font-size:11px; font-weight:500; line-height:1.25;}
+
+  .btnrow{display:flex; gap:10px; margin-top:12px;}
+
+  .closet-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:16px;}
+  .garment-card{background:var(--card); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:7px; position:relative; box-shadow:var(--shadow);}
+  .garment-thumb{aspect-ratio:1; border-radius:12px; background:var(--bg); display:flex; align-items:center; justify-content:center; overflow:hidden;}
+  .garment-thumb img{width:100%; height:100%; object-fit:cover;}
+  .garment-thumb svg{width:36px; height:36px;}
+  .garment-name{font-size:13px; font-weight:600;}
+  .chiprow{display:flex; gap:5px; flex-wrap:wrap;}
+  .chip{font-size:11px; font-weight:600; padding:3px 8px; border-radius:99px; line-height:1.3;}
+  .chip-cat{background:#EFEEF3; color:var(--text);}
+  .chip-match{background:var(--brand-soft); color:var(--brand);}
+  .chip-kind{background:#EFEEF3; color:var(--sub);}
+  .chip-flatter{background:var(--bg); color:var(--text);}
+  .chip-warn{background:#FFF3E2; color:#9A5B0C;}
+  .rm-btn{position:absolute; top:8px; right:8px; width:24px; height:24px; border-radius:50%; background:#fff; border:none; box-shadow:0 1px 4px rgba(23,20,31,.18); color:var(--sub); display:flex; align-items:center; justify-content:center; font-size:14px; cursor:pointer; padding:0;}
+
+  .add-card{background:var(--card); border-radius:16px; padding:14px 16px; margin-bottom:14px; box-shadow:var(--shadow);}
+  .add-card summary{cursor:pointer; font-weight:600; font-size:15px; color:var(--brand); list-style:none; display:flex; align-items:center; gap:8px;}
+  .add-card summary::-webkit-details-marker{display:none;}
+  .field{margin-top:12px;}
+  .field label{display:block; font-size:13px; font-weight:500; color:var(--sub); margin-bottom:5px;}
+  .field input[type="text"], .field select{width:100%; min-height:44px; background:var(--bg); border:none; border-radius:12px; color:var(--text); padding:10px 12px; font-size:16px;}
+  .file-row{display:flex; align-items:center; gap:10px; margin-top:12px;}
+  .file-thumb{width:48px; height:48px; border-radius:12px; background:var(--bg); overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .file-thumb img{width:100%; height:100%; object-fit:cover;}
+  .file-label{font-size:14px; font-weight:600; color:var(--brand); background:var(--brand-soft); border-radius:99px; padding:9px 16px; cursor:pointer;}
+  .file-label input{display:none;}
+
+  .empty{text-align:center; padding:40px 16px; color:var(--sub); font-size:15px;}
+  .empty svg{width:44px; height:44px; margin-bottom:10px; color:#B9B3C7;}
+
+  .saved-card{background:var(--card); border-radius:16px; padding:12px; margin-bottom:10px; display:flex; align-items:center; gap:12px; box-shadow:var(--shadow);}
+  .saved-thumbs{display:flex; margin-right:2px;}
+  .saved-thumbs .thumb{width:40px; height:40px; border-radius:10px; background:var(--bg); border:2px solid #fff; display:flex; align-items:center; justify-content:center; overflow:hidden; margin-left:-10px;}
+  .saved-thumbs .thumb:first-child{margin-left:0;}
+  .saved-thumbs svg{width:22px; height:22px;}
+  .saved-meta{flex:1; min-width:0;}
+  .saved-meta .snames{font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .saved-meta .sdate{font-size:12px; color:var(--sub);}
+
+  .pricing-card{background:var(--card); border-radius:20px; padding:18px; margin-bottom:12px; box-shadow:var(--shadow); border:2px solid transparent;}
+  .pricing-card.featured{border-color:var(--brand);}
+  .ptier{font-size:13px; font-weight:700; color:var(--brand);}
+  .ptier-gold{color:var(--brand);}
+  .pprice{font:700 32px/1.1 var(--display); letter-spacing:-.02em; margin:6px 0; font-variant-numeric:tabular-nums;}
+  .pprice span{font:500 14px var(--font); color:var(--sub); letter-spacing:0;}
+  .pfeat{list-style:none; margin:10px 0 16px; padding:0; display:flex; flex-direction:column; gap:8px;}
+  .pfeat li{font-size:14px; color:var(--text); display:flex; gap:8px; align-items:flex-start;}
+  .pfeat li svg{width:16px; height:16px; margin-top:2px; flex-shrink:0;}
+  .segmented{display:flex; background:#E9E7EF; border-radius:10px; padding:2px; margin-bottom:12px;}
+  .segmented button{flex:1; background:none; border:none; color:var(--text); font-size:13px; font-weight:500; padding:7px 0; border-radius:8px; cursor:pointer;}
+  .segmented button.on{background:#fff; font-weight:600; box-shadow:0 1px 3px rgba(23,20,31,.15);}
+
+  .store-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:20px 0 2px;}
+  .store-name{font:700 18px/1.2 var(--display); letter-spacing:-.015em;}
+  .store-sub{font-size:12px; color:var(--sub); margin:2px 0 10px;}
+  .store-item{display:flex; align-items:center; gap:12px; background:var(--card); border-radius:16px; padding:10px 12px; margin-bottom:8px; box-shadow:var(--shadow);}
+  .si-thumb{width:44px; height:44px; border-radius:12px; background:var(--bg); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .si-thumb svg{width:26px; height:26px;}
+  .si-meta{flex:1; min-width:0;}
+  .si-name{font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .si-sub{display:flex; gap:4px; margin-top:5px; flex-wrap:wrap;}
+  .si-right{display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;}
+  .si-price{font-size:14px; font-weight:700; font-variant-numeric:tabular-nums;}
+  .store-divider{height:4px;}
+
+  .combos .combo{display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line);}
+  .combos .combo:first-child{border-top:none;}
+  .combo-pair{display:flex; flex-shrink:0;}
+  .combo-pair i{width:28px; height:28px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px rgba(23,20,31,.08); display:block;}
+  .combo-pair i+i{margin-left:-9px;}
+  .combo span{font-size:14px; color:var(--text); line-height:1.35;}
+  .combo small{font-size:12px;}
+  .profile-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:10px;}
+  .profile-grid > div{background:var(--bg); border-radius:12px; padding:10px 12px;}
+  .profile-grid b{display:block; font:600 15px/1.3 var(--display); margin-top:2px;}
+  .profile-grid small{font-size:12px; color:var(--sub);}
+  .score-note{font-size:13px; color:var(--sub); margin:10px 0 0; line-height:1.45;}
+
+  .tryon-frame{height:360px; align-items:flex-start; padding-top:12px; background:linear-gradient(180deg,#4A2A80,#1C112E);}
+  .tryon-frame .fig{height:310px; width:auto; position:relative; z-index:1;}
+  .scanline.once{animation:sweepOnce 1.2s ease-out 1 forwards;}
+  @keyframes sweepOnce{0%{top:4%; opacity:1;} 90%{top:92%; opacity:1;} 100%{top:92%; opacity:0;}}
+
+  .toast{
+    position:absolute; left:16px; right:16px; bottom:84px;
+    background:rgba(23,20,31,.92); color:#fff; border-radius:14px; padding:12px 16px;
+    font-size:14px; font-weight:600; text-align:center;
+    box-shadow:0 12px 30px -8px rgba(0,0,0,.4);
+    transform:translateY(12px); opacity:0; pointer-events:none;
+    transition:transform .25s ease, opacity .25s ease; z-index:20;
+  }
+  .toast.show{transform:translateY(0); opacity:1;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important;}
+  }
+
+  /* On a real phone the app fills the screen instead of sitting in a device frame */
+  @media (max-width:520px){
+    html,body{height:100%; overflow:hidden;}
+    body{background:var(--bg);}
+    .stage{padding:0; height:100%; min-height:0;}
+    .phone{width:100vw; height:100vh; height:100dvh; border-radius:0; border:none; box-shadow:none;}
+    #screen{-webkit-overflow-scrolling:touch; overscroll-behavior:contain;}
+  }
+
+  /* ---------- v3: live camera mirror ---------- */
+  .cam-slot{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;}
+  .cam-wrap{position:relative; z-index:1;}
+  .cam-wrap video, .cam-wrap canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+  .cam-wrap video{transform:scaleX(-1); object-fit:fill; background:#170E24;}
+  .linkbtn{background:none; border:none; color:var(--brand); font-weight:600; font-size:14px; cursor:pointer; padding:12px; display:block; margin:4px auto 0;}
+  .notice{background:#FFF3E2; color:#9A5B0C; border-radius:14px; padding:12px 14px; font-size:14px; line-height:1.4; margin-bottom:14px;}
+
+  /* ---------- v3: adjustable suggestions ---------- */
+  .optgroup{margin-top:14px;}
+  .optgroup > small{display:block; font-size:12px; font-weight:500; color:var(--sub); margin-bottom:6px;}
+  .optrow{display:flex; gap:6px; flex-wrap:wrap;}
+  .opt{border:none; background:var(--bg); color:var(--text); font-size:13px; font-weight:500; padding:8px 13px; border-radius:99px; cursor:pointer; transition:background .15s;}
+  .opt.on{background:var(--brand); color:#fff; font-weight:600;}
+  .stepper{display:flex; align-items:center; gap:10px;}
+  .stepper button{width:38px; height:38px; border-radius:50%; border:none; background:var(--brand-soft); color:var(--brand); font-size:20px; font-weight:700; cursor:pointer; line-height:1;}
+  .stepper b{min-width:130px; text-align:center; font:600 15px/1.3 var(--display);}
+  .switch-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; font-size:14px;}
+  .switch{position:relative; width:50px; height:30px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0; position:absolute;}
+  .switch span{position:absolute; inset:0; background:#DAD7E2; border-radius:99px; transition:background .2s; cursor:pointer;}
+  .switch span::after{content:""; position:absolute; left:3px; top:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s;}
+  .switch input:checked + span{background:var(--brand);}
+  .switch input:checked + span::after{transform:translateX(20px);}
+  .measure-tag{display:inline-block; font-size:10px; font-weight:600; color:var(--brand); background:var(--brand-soft); padding:1px 7px; border-radius:99px; margin-left:4px; vertical-align:1px;}
+  .add-card .field input[type="number"]{width:100%; min-height:44px; background:var(--bg); border:none; border-radius:12px; color:var(--text); padding:10px 12px; font-size:16px;}
+
+  /* ---------- v3: 13" iPad (and any large screen) fills the display ---------- */
+  @media (min-width:700px){
+    html,body{height:100%; overflow:hidden;}
+    body{background:var(--bg); font-size:17px;}
+    .stage{padding:0; height:100%; min-height:0;}
+    .phone{width:100vw; height:100vh; height:100dvh; border-radius:0; border:none; box-shadow:none;}
+    .topbar{padding:calc(env(safe-area-inset-top,0px) + 20px) 32px 14px;}
+    .wordmark{font-size:22px;}
+    .wordmark::before{width:34px; height:34px; border-radius:10px;}
+    #screen{padding:8px max(32px, calc((100vw - 780px) / 2)) calc(env(safe-area-inset-bottom,0px) + 32px); -webkit-overflow-scrolling:touch; overscroll-behavior:contain;}
+    h1.screen-title{font-size:40px; margin:12px 0 8px;}
+    p.screen-sub{font-size:18px; margin-bottom:20px;}
+    .mirror-frame{height:min(60vh, 820px); border-radius:28px;}
+    .tryon-frame{height:min(56vh, 720px);}
+    .tryon-frame .fig{height:calc(100% - 30px);}
+    .scan-status{font-size:15px; padding:8px 16px;}
+    .btn{min-height:58px; font-size:18px; border-radius:16px;}
+    .btn-sm{min-height:36px; font-size:14px;}
+    .result-card, .today-hero{padding:22px; border-radius:22px;}
+    .result-label{font-size:15px;}
+    .result-value{font-size:20px;}
+    .profile-grid{grid-template-columns:repeat(4,minmax(0,1fr));}
+    .profile-grid b{font-size:17px;}
+    .opt{font-size:15px; padding:10px 16px;}
+    .consent{font-size:15px;}
+    .swatch-dot{width:56px; height:56px;}
+    .swatch span{font-size:13px;}
+    .combo span{font-size:16px;}
+    .combo-pair i{width:36px; height:36px;}
+    .pick-item svg, .outfit-piece .thumb svg{width:40px; height:40px;}
+    .pick-item span{font-size:13px;}
+    .outfit-piece{width:120px;}
+    .outfit-piece .thumb{width:72px; height:72px;}
+    .outfit-piece .pname{font-size:13px;}
+    .closet-grid{grid-template-columns:repeat(4,minmax(0,1fr));}
+    .tab{font-size:12px;}
+    .tab svg{width:28px; height:28px;}
+    .toast{left:50%; right:auto; width:min(520px, 90vw); transform:translate(-50%,12px); bottom:100px; font-size:16px;}
+    .toast.show{transform:translate(-50%,0);}
+    .linkbtn{font-size:16px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="phone">
+    <div class="topbar">
+      <div class="brandrow">
+        <span class="wordmark">Dress Me</span>
+      </div>
+      <div class="dots" id="dots"></div>
+    </div>
+    <div id="screen"></div>
+    <div class="tabbar" id="tabbar" hidden></div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // v3 keeps its own saved data, separate from v2.
+  var STORE_KEY = "dressme_v3";
+  var PREFS_KEY = "dressme_v3_prefs";
+  var CALIB_KEY = "dressme_v3_calibration";
+
+  var FAMILY_COLOR = { neutral:"#B9ABA0", warm:"#D98B6C", cool:"#7FA0C2", bold:"#9B3350" };
+  var FAMILY_LABEL = { neutral:"Neutral", warm:"Warm", cool:"Cool", bold:"Bold" };
+  var FAMILY_TEXT = { neutral:"#231130", warm:"#231130", cool:"#231130", bold:"#FFFFFF" };
+  var CATEGORY_LABEL = { top:"Top", bottom:"Bottom", dress:"Dress", outerwear:"Outerwear", shoes:"Shoes", accessory:"Accessory" };
+
+  // Five classic silhouette groupings used in fashion styling guidance
+  // (bust/waist/hip proportion-based), applied here to both closet
+  // outfit suggestions and the shopping picks below.
+  var BODY_TYPES = {
+    hourglass:{ label:"Hourglass", tip:"Your bust and hips are balanced with a defined waist, so wrap styles, belts, and fitted pieces that follow your waistline are your best friend.", flatters:["Wrap dresses","Belted waists","Fitted blazers"], avoid:"Boxy, shapeless cuts", preferCategory:"dress" },
+    pear:{ label:"Pear", tip:"Your hips are fuller than your shoulders, so structured shoulders and A line or wide leg bottoms create balance.", flatters:["A line skirts","Structured shoulders","Wide leg trousers"], avoid:"Skinny fits and clingy hip fabric", preferCategory:"top-bottom" },
+    apple:{ label:"Apple", tip:"Fullness sits around your middle, so empire waistlines and flowy fabrics skim rather than cling.", flatters:["Empire waists","V necks","Flowy dresses"], avoid:"Tight waistbands and boxy crops", preferCategory:"dress" },
+    invertedTriangle:{ label:"Inverted Triangle", tip:"Your shoulders are broader than your hips, so soft necklines and fuller volume bottoms balance your frame.", flatters:["Soft draped tops","Wide leg trousers","A line skirts"], avoid:"Shoulder detail and skinny bottoms", preferCategory:"top-bottom" },
+    rectangle:{ label:"Rectangle", tip:"Your shoulders, waist and hips read as balanced, so peplum, belts and layering create definition.", flatters:["Peplum tops","Belted dresses","Cropped jackets"], avoid:"Straight, shapeless shift dresses", preferCategory:"top-bottom" }
+  };
+  var BODY_TYPE_KEYS = Object.keys(BODY_TYPES);
+
+  var SKIN_LABEL = { fair:"Fair", light:"Light", medium:"Medium", tan:"Tan", deep:"Deep" };
+  var UNDERTONE_LABEL = { warm:"warm undertone", cool:"cool undertone", neutral:"neutral undertone" };
+
+  // ---------- v3: scan traits → personal profile ----------
+  // Traits are what the camera reads (or what the user adjusts). Everything shown
+  // (palette, combos, outfit and shop ranking) is derived from them, so any edit
+  // updates every suggestion straight away.
+  var DEMO_TRAITS = { bodyType:"rectangle", heightCm:156, heightSource:"demo", skinDepth:"medium", undertone:"neutral", hairKey:"darkbrown", source:"demo", edited:{} };
+
+  var HAIR = { black:"Black", darkbrown:"Dark brown", brown:"Brown", lightbrown:"Light brown", auburn:"Auburn / red", blonde:"Blonde", grey:"Grey", covered:"Covered (hijab)" };
+  var HAIR_L = { black:10, darkbrown:22, brown:36, lightbrown:50, auburn:40, blonde:72, grey:66, covered:null };
+  var SKIN_L = { fair:85, light:75, medium:64, tan:52, deep:35 };
+  var UNDERTONES = [["warm","Warm"],["neutral","Neutral"],["cool","Cool"]];
+
+  var OCCASIONS = [["everyday","Everyday"],["university","University"],["work","Work"],["event","Evening / Event"]];
+  var OCCASION_LABEL = { everyday:"Everyday", university:"University", work:"Work", event:"Evening / Event" };
+  var VIBES = [["classic","Classic"],["minimal","Minimal"],["trendy","Trendy"],["bold","Bold"]];
+  var OCC_WORDS = {
+    everyday:/jeans|cardigan|knit|trouser|skirt|blouse|abaya|boots|shirt|trench/,
+    university:/jeans|cardigan|knit|skirt|blouse|boots|trouser|mom|plaid/,
+    work:/blazer|trouser|trench|blouse|tailored|shirt|boots|coat|abaya/,
+    event:/silk|satin|dress|earring|gold|emerald|jumpsuit|abaya|maxi/
+  };
+
+  // [name, hex, strength, isNeutral]
+  var PAL = {
+    warm:[["Camel","#C19A6B","mid",1],["Olive","#6B7B3A","mid",0],["Rust","#B5562F","strong",0],["Mustard","#D4A537","strong",0],["Coral","#E8806A","soft",0],["Cream","#F6EFE2","soft",1],["Chocolate","#5A3A29","strong",1],["Peach","#F2B69A","soft",0]],
+    cool:[["Navy","#1F2D55","strong",1],["Emerald","#1F7A5A","strong",0],["Lavender","#A99BD8","soft",0],["Dusty rose","#D9A3A6","soft",0],["Icy blue","#BFD7EA","soft",0],["Charcoal","#3A3D45","mid",1],["Fuchsia","#C2367B","strong",0],["Berry","#8E3B5E","mid",0]],
+    neutral:[["Dusty rose","#D9A3A6","soft",0],["Denim","#4F6D9A","mid",0],["Jade","#3E9A7C","mid",0],["Soft white","#F4F1EA","soft",1],["Taupe","#8F7E70","mid",1],["Plum","#6E3B5C","strong",0],["Camel","#C19A6B","mid",1],["Teal","#1F6F78","strong",0]]
+  };
+  // Lighter skin carries soft shades best; deeper skin carries strong shades best.
+  var DEPTH_PREF = {
+    fair:{ soft:2, mid:1, strong:-1 }, light:{ soft:2, mid:1.5, strong:0 }, medium:{ soft:1, mid:2, strong:1 },
+    tan:{ soft:0, mid:1.5, strong:2 }, deep:{ soft:-1, mid:1, strong:2.5 }
+  };
+
+  function cmText(cm){
+    var inch = Math.round(cm/2.54), ft = Math.floor(inch/12), r = inch % 12;
+    return ft+"'"+r+"\" · "+cm+" cm";
+  }
+
+  function paletteScore(c, t){
+    var s = DEPTH_PREF[t.skinDepth][c[2]], v = state.prefs.vibe;
+    if(v === "minimal") s += c[3] ? 2 : -0.5;
+    else if(v === "bold") s += c[2] === "strong" ? 1.5 : (c[3] ? -0.5 : 0);
+    else if(v === "trendy") s += c[3] ? -0.3 : 0.8;
+    else s += c[3] ? 0.6 : 0;
+    return s;
+  }
+
+  function deriveProfile(t){
+    var under = t.undertone, depth = t.skinDepth, covered = t.hairKey === "covered";
+    var ranked = PAL[under].map(function(c,i){ return { c:c, s:paletteScore(c,t) - i*0.01 }; })
+      .sort(function(a,b){ return b.s - a.s; }).map(function(x){ return x.c; });
+    var palette = ranked.slice(0,4).map(function(c){ return [c[0], c[1]]; });
+
+    var skinL = t.skinL || SKIN_L[depth], hairL = HAIR_L[t.hairKey];
+    var gap = hairL === null ? null : skinL - hairL;
+    var contrast = gap === null ? (skinL > 55 ? "medium" : "low") : (gap > 36 ? "high" : (gap < 20 ? "low" : "medium"));
+    var white = under === "warm" ? ["Cream","#F6EFE2"] : (under === "cool" ? ["Pure white","#FFFFFF"] : ["Soft white","#F4F1EA"]);
+    var partners = contrast === "high" ? [["Black","#1C1A1F"], white] :
+                   contrast === "low" ? (under === "cool" ? [["Charcoal","#3A3D45"],["Dove grey","#B9B6BF"]] : [["Taupe","#8F7E70"],["Camel","#C19A6B"]]) :
+                   [white, ["Denim","#4F6D9A"]];
+    var firstNote = {
+      high:"High contrast, like your "+(covered ? "features" : "dark hair against your skin")+", so crisp pairings look sharp on you",
+      medium:"Medium contrast: polished without overpowering you",
+      low:"Tonal and blended, matching your soft natural contrast"
+    }[contrast];
+    var occ = OCCASION_LABEL[state.prefs.occasion].toLowerCase();
+    var combos = palette.map(function(c,i){
+      var b = partners[i % partners.length];
+      if(b[0] === c[0]) b = partners[(i+1) % partners.length];
+      var note = i === 0 ? firstNote :
+                 i === 1 ? "An easy "+occ+" pairing in your best shades" :
+                 i === 2 ? "Wear the "+c[0].toLowerCase()+" near your face, where it does the most for you" :
+                           "Swap in for a fresh take on your usual look";
+      return { a:c, b:b, note:note };
+    });
+
+    var avoid = {
+      warm:"icy pastels and blue toned greys right by your face, which can make warm skin look flat",
+      cool:"orange, mustard and rusty browns right by your face, which can look sallow on cool skin",
+      neutral:"neon brights head to toe; you suit the softer middle of most colors"
+    }[under];
+    if(depth === "fair" || depth === "light") avoid += "; very dark colors head to toe can overpower you, so break them up with a lighter piece";
+    if(depth === "tan" || depth === "deep") avoid += "; washed out pastels on their own, so pair them with a rich shade";
+
+    var hijab = covered ? PAL[under].slice().sort(function(a,b){ return DEPTH_PREF[depth][b[2]] - DEPTH_PREF[depth][a[2]]; }).slice(0,4).map(function(c){ return [c[0], c[1]]; }) : null;
+
+    return {
+      bodyType:t.bodyType, heightCm:t.heightCm, heightText:cmText(t.heightCm),
+      skinDepth:depth, undertone:under, skinText:SKIN_LABEL[depth]+", "+under,
+      hair:HAIR[t.hairKey], hairKey:t.hairKey, covered:covered, contrast:contrast,
+      season:under.charAt(0).toUpperCase()+under.slice(1)+", "+depth+" depth",
+      palette:palette, combos:combos, avoidColors:avoid, hijab:hijab
+    };
+  }
+
+  // Preferences change the ranking of every closet and shop piece.
+  function modestBad(item){
+    var n = item.name.toLowerCase();
+    return /mini|bodycon/.test(n) || (item.category === "top" && /crop/.test(n));
+  }
+  function prefScore(item){
+    var pr = state.prefs, n = item.name.toLowerCase(), s = 0;
+    if(OCC_WORDS[pr.occasion].test(n)) s += 1.5;
+    if(pr.modest){
+      if(modestBad(item)) s -= 4;
+      if(/maxi|wide|abaya|trench|longline|midi|coat|blouse/.test(n)) s += 1;
+    }
+    if(pr.vibe === "minimal") s += item.family === "neutral" ? 1 : (item.family === "bold" ? -1 : 0);
+    else if(pr.vibe === "bold") s += item.family === "bold" ? 1.5 : (item.family === "neutral" ? -0.3 : 0.3);
+    else if(pr.vibe === "trendy") s += /plaid|crop|mom|pleat|oversized|peplum|butter|bodycon/.test(n) ? 1.2 : 0;
+    else s += item.family === "neutral" ? 0.5 : 0;
+    return s;
+  }
+
+  // Skin tone: undertone decides warm vs cool families; depth decides how strong a color it can carry.
+  function colorFit(family, p){
+    if(!p) return 0;
+    if(family === "neutral") return 1;
+    if(family === "bold") return (p.skinDepth === "fair" || p.skinDepth === "light") ? -1 : 2;
+    if(p.undertone === "neutral") return 1;
+    return family === p.undertone ? 2 : 0;
+  }
+
+  // Height: petite / average / tall bands decide which lengths and cuts work.
+  function heightBand(cm){ return cm < 160 ? "petite" : (cm > 172 ? "tall" : "average"); }
+  var HEIGHT_RULES = {
+    petite:{ label:"Petite", good:["cropped","highwaist","mini"], avoid:["maxi","oversized","longline"], tip:"Cropped and high waisted pieces lengthen your legs; skip floor length and oversized cuts." },
+    average:{ label:"Average height", good:["midi","highwaist","cropped","mini"], avoid:[], tip:"At your height most lengths work; cropped layers, high waists and short pleated hems keep you looking balanced." },
+    tall:{ label:"Tall", good:["maxi","wide","longline","oversized"], avoid:["cropped"], tip:"Long lines suit you: maxi dresses, wide legs and longline coats." }
+  };
+  function itemFits(item){
+    if(item.fit) return item.fit;
+    var n = item.name.toLowerCase(), t = [];
+    if(/maxi/.test(n)) t.push("maxi");
+    if(/midi/.test(n)) t.push("midi");
+    if(/mini/.test(n)) t.push("mini");
+    if(/crop/.test(n)) t.push("cropped");
+    if(/wide/.test(n)) t.push("wide");
+    if(/high.?waist/.test(n)) t.push("highwaist");
+    if(/trench|longline|coat/.test(n)) t.push("longline");
+    if(/oversized|boyfriend/.test(n)) t.push("oversized");
+    return t;
+  }
+  function heightFit(item, p){
+    if(!p) return 0;
+    var r = HEIGHT_RULES[heightBand(p.heightCm)], s = 0;
+    itemFits(item).forEach(function(x){ if(r.good.indexOf(x)!==-1) s+=1; if(r.avoid.indexOf(x)!==-1) s-=2; });
+    return s;
+  }
+  var SHAPE_WORDS = {
+    hourglass:/wrap|belt|fitted|bodycon|tailored/,
+    pear:/a.?line|wide|structured|blazer|pleat/,
+    apple:/empire|v.?neck|flowy|draped|maxi/,
+    invertedTriangle:/draped|wide|a.?line|pleat|v.?neck/,
+    rectangle:/peplum|belt|crop|pleat|wrap|blazer|plaid/
+  };
+  function shapeFit(item, p){
+    if(!p) return 0;
+    if(item.bestFor) return item.bestFor.indexOf(p.bodyType)!==-1 ? 2 : 0;
+    return SHAPE_WORDS[p.bodyType].test(item.name.toLowerCase()) ? 2 : 0;
+  }
+  function itemScore(item, p){ return shapeFit(item,p) + colorFit(item.family,p) + heightFit(item,p) + prefScore(item); }
+
+  // Store catalogue: 3 Kuwait boutique branches the mirror can route you to,
+  // plus 2 online retailers popular with shoppers in Kuwait.
+  var STORES = [
+    { id:"zara", name:"Zara", kind:"instore", location:"The Avenues Mall, Phase 2, Level 1", items:[
+      { name:"Satin Wrap Midi Dress", category:"dress", family:"neutral", price:19, bestFor:["hourglass","apple"] },
+      { name:"Structured Shoulder Blazer", category:"outerwear", family:"neutral", price:25, bestFor:["pear","invertedTriangle","rectangle"] },
+      { name:"Wide Leg Tailored Trousers", category:"bottom", family:"neutral", price:15, bestFor:["pear","invertedTriangle","apple"] },
+      { name:"Yellow Plaid Cropped Blazer", category:"outerwear", family:"warm", price:24, bestFor:["rectangle","pear"], fit:["cropped"] }
+    ]},
+    { id:"bershka", name:"Bershka", kind:"instore", location:"360 Mall, Ground Floor", items:[
+      { name:"Peplum Knit Top", category:"top", family:"bold", price:8, bestFor:["rectangle","apple"] },
+      { name:"High Waist Mom Jeans", category:"bottom", family:"neutral", price:11, bestFor:["hourglass","pear"] },
+      { name:"Belted Shirt Dress", category:"dress", family:"warm", price:14, bestFor:["rectangle","hourglass"], fit:["midi"] },
+      { name:"Plaid Pleated Mini Skirt", category:"bottom", family:"warm", price:9, bestFor:["rectangle","invertedTriangle"], fit:["mini","highwaist"] }
+    ]},
+    { id:"mango", name:"Mango", kind:"instore", location:"Al Kout Mall, Fahaheel", items:[
+      { name:"Empire Waist Linen Dress", category:"dress", family:"neutral", price:22, bestFor:["apple","invertedTriangle"] },
+      { name:"V Neck Draped Blouse", category:"top", family:"cool", price:12, bestFor:["apple","invertedTriangle"] }
+    ]},
+    { id:"shein", name:"SHEIN", kind:"online", shipping:"Ships to Kuwait in 7 to 12 days", items:[
+      { name:"A Line Pleated Skirt", category:"bottom", family:"warm", price:6, bestFor:["pear","invertedTriangle"] },
+      { name:"Bodycon Ribbed Dress", category:"dress", family:"bold", price:7, bestFor:["hourglass"] },
+      { name:"Oversized Boyfriend Blazer", category:"outerwear", family:"neutral", price:9, bestFor:["rectangle","pear"] }
+    ]},
+    { id:"namshi", name:"Namshi", kind:"online", shipping:"Ships to Kuwait in 2 to 4 days", items:[
+      { name:"Wrap Front Jumpsuit", category:"dress", family:"neutral", price:16, bestFor:["hourglass","rectangle"] },
+      { name:"Flowy Tiered Maxi Dress", category:"dress", family:"warm", price:13, bestFor:["apple","pear"] },
+      { name:"Butter Yellow Cropped Cardigan", category:"outerwear", family:"warm", price:12, bestFor:["rectangle","apple"], fit:["cropped"] }
+    ]}
+  ];
+
+  function uid(){ return "i" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  function seedCloset(){
+    return [
+      { id: uid(), name:"Navy Tailored Blazer", category:"outerwear", family:"neutral", photo:null },
+      { id: uid(), name:"Cream Wide Leg Trousers", category:"bottom", family:"neutral", photo:null },
+      { id: uid(), name:"Gold Silk Blouse", category:"top", family:"warm", photo:null },
+      { id: uid(), name:"Camel Midi Dress", category:"dress", family:"warm", photo:null },
+      { id: uid(), name:"Sky Blouse", category:"top", family:"cool", photo:null },
+      { id: uid(), name:"White Trousers", category:"bottom", family:"neutral", photo:null },
+      { id: uid(), name:"Emerald Wrap Dress", category:"dress", family:"bold", photo:null },
+      { id: uid(), name:"Beige Trench Coat", category:"outerwear", family:"neutral", photo:null },
+      { id: uid(), name:"Blush Pleated Skirt", category:"bottom", family:"warm", photo:null },
+      { id: uid(), name:"Black Ankle Boots", category:"shoes", family:"neutral", photo:null },
+      { id: uid(), name:"Gold Drop Earrings", category:"accessory", family:"warm", photo:null },
+      { id: uid(), name:"Rust Knit Cardigan", category:"outerwear", family:"warm", photo:null },
+      { id: uid(), name:"Black Open Abaya", category:"outerwear", family:"neutral", photo:null, fit:["longline"] },
+      { id: uid(), name:"Navy Satin Maxi Skirt", category:"bottom", family:"neutral", photo:null }
+    ];
+  }
+
+  function loadStore(){
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      if(raw){
+        var parsed = JSON.parse(raw);
+        if(parsed && parsed.closet && parsed.closet.length){
+          var clean = function(i){ i.name = String(i.name).replace(/\s*[-\u2013\u2014]\s*/g, " "); };
+          parsed.closet.forEach(clean);
+          (parsed.savedLooks || []).forEach(function(l){ (l.items || []).forEach(clean); });
+          return parsed;
+        }
+      }
+    }catch(e){}
+    return { closet: seedCloset(), savedLooks: [] };
+  }
+
+  function saveStore(){
+    try{
+      localStorage.setItem(STORE_KEY, JSON.stringify({ closet: state.closet, savedLooks: state.savedLooks }));
+    }catch(e){}
+  }
+
+  var boot = loadStore();
+
+  var state = {
+    phase: "mirror-idle",
+    appTab: "today",
+    closet: boot.closet,
+    savedLooks: boot.savedLooks,
+    todayLook: null,
+    bodyType: null,
+    profile: null,
+    shopPreview: null,
+    pricePeriod: "monthly",
+    pendingPhoto: null,
+    scanStep: 0,
+    traits: null,
+    prefs: loadJSON(PREFS_KEY, { occasion:"everyday", vibe:"classic", modest:false }),
+    calib: loadJSON(CALIB_KEY, null),
+    camOn: false,
+    scanMode: "camera",
+    adjustOpen: false
+  };
+
+  function loadJSON(key, fallback){
+    try{ var raw = localStorage.getItem(key); if(raw) return JSON.parse(raw); }catch(e){}
+    return fallback;
+  }
+  function saveJSON(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+
+  var SCAN_STEPS = ["Reading proportions…", "Measuring height…", "Reading skin tone & undertone…", "Checking hair color…", "Matching body shape…", "Building your color combos…"];
+
+  function icon(type, color){
+    color = color || "#FAF7FF";
+    var svgs = {
+      top: '<path d="M16 6 L7 13 L11 19 L16 15 V42 H32 V15 L37 19 L41 13 L32 6 Q24 12 16 6 Z" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round"/>',
+      bottom: '<path d="M14 5 H34 V21 L24 29 L14 21 Z" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round"/><rect x="14" y="20" width="9" height="23" rx="1.5" fill="none" stroke="'+color+'" stroke-width="2"/><rect x="25" y="20" width="9" height="23" rx="1.5" fill="none" stroke="'+color+'" stroke-width="2"/>',
+      dress: '<path d="M24 4 L19 9 L14 42 H34 L29 9 Z" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round"/>',
+      outerwear: '<path d="M16 6 L7 13 L11 19 L16 15 V42 H32 V15 L37 19 L41 13 L32 6 Q24 12 16 6 Z" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round"/><line x1="24" y1="15" x2="24" y2="41" stroke="'+color+'" stroke-width="1.5"/><line x1="18" y1="8" x2="23" y2="14" stroke="'+color+'" stroke-width="1.5"/><line x1="30" y1="8" x2="25" y2="14" stroke="'+color+'" stroke-width="1.5"/>',
+      shoes: '<path d="M6 37 H19 Q23 37 27 33 L34 29 Q41 27 43 31 Q45 35 38 37 Z" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round"/>',
+      accessory: '<polygon points="24,6 35,19 24,42 13,19" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round"/><line x1="13" y1="19" x2="35" y2="19" stroke="'+color+'" stroke-width="1.5"/>'
+    };
+    return '<svg viewBox="0 0 48 48">'+(svgs[type]||svgs.top)+'</svg>';
+  }
+
+  function familyChip(family){
+    return '<span class="chip" style="background:'+FAMILY_COLOR[family]+';color:'+FAMILY_TEXT[family]+'">'+FAMILY_LABEL[family]+'</span>';
+  }
+
+  function navIcon(name){
+    var svgs = {
+      closet: '<path d="M4 9 L12 3 Q16 7 16 3 Q16 7 20 3 L28 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><line x1="16" y1="3" x2="16" y2="14" stroke="currentColor" stroke-width="1.6"/><path d="M3 14 H29 L27 25 H5 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+      today: '<circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><g stroke="currentColor" stroke-width="1.6"><line x1="16" y1="2" x2="16" y2="5"/><line x1="16" y1="27" x2="16" y2="30"/><line x1="2" y1="16" x2="5" y2="16"/><line x1="27" y1="16" x2="30" y2="16"/><line x1="6" y1="6" x2="8" y2="8"/><line x1="24" y1="24" x2="26" y2="26"/><line x1="26" y1="6" x2="24" y2="8"/><line x1="8" y1="24" x2="6" y2="26"/></g>',
+      shop: '<path d="M9 11 L11 5 Q16 1 21 5 L23 11" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 11 H26 L24 29 H8 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+      saved: '<path d="M8 4 H24 V29 L16 23 L8 29 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+      upgrade: '<polygon points="16,3 20,13 30,13 22,19 25,29 16,23 7,29 10,19 2,13 12,13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+    };
+    return '<svg viewBox="0 0 32 32">'+svgs[name]+'</svg>';
+  }
+
+  // Drawn penguin that waddles onto the floor mark to show where to stand
+  function penguinGuide(still){
+    var navy = "#1E2233", orange = "#F5A524";
+    return '<svg class="peng'+(still?' still':'')+'" viewBox="0 0 300 340" role="img" aria-label="Penguin standing on the mark in front of the mirror">' +
+      '<ellipse class="spot guide" cx="150" cy="300" rx="64" ry="13" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.45)" stroke-width="2" stroke-dasharray="6 6"/>' +
+      '<g fill="rgba(255,255,255,.3)"><ellipse cx="135" cy="300" rx="8" ry="4"/><ellipse cx="165" cy="300" rx="8" ry="4"/></g>' +
+      '<g class="guide" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M84,148 V126 H106"/><path d="M194,126 H216 V148"/><path d="M84,266 V288 H106"/><path d="M216,266 V288 H194"/>' +
+      '</g>' +
+      '<g transform="translate(150,300)"><g class="walk"><g class="wad">' +
+        '<ellipse cx="-15" cy="-3" rx="14" ry="6" fill="'+orange+'"/><ellipse cx="15" cy="-3" rx="14" ry="6" fill="'+orange+'"/>' +
+        '<path d="M-38,-116 Q-62,-80 -54,-44 Q-44,-66 -34,-96 Z" fill="'+navy+'"/>' +
+        '<g class="flip"><path d="M38,-116 Q62,-80 54,-44 Q44,-66 34,-96 Z" fill="'+navy+'"/></g>' +
+        '<ellipse cx="0" cy="-80" rx="44" ry="76" fill="'+navy+'"/>' +
+        '<ellipse cx="0" cy="-64" rx="31" ry="56" fill="#FFFFFF"/>' +
+        '<circle cx="-13" cy="-118" r="16" fill="#FFFFFF"/><circle cx="13" cy="-118" r="16" fill="#FFFFFF"/>' +
+        '<g class="blink"><circle cx="-12" cy="-120" r="5" fill="'+navy+'"/><circle cx="12" cy="-120" r="5" fill="'+navy+'"/></g>' +
+        '<circle cx="-10.5" cy="-122" r="1.6" fill="#fff"/><circle cx="13.5" cy="-122" r="1.6" fill="#fff"/>' +
+        '<circle cx="-23" cy="-107" r="5" fill="#FF9DB0" opacity=".75"/><circle cx="23" cy="-107" r="5" fill="#FF9DB0" opacity=".75"/>' +
+        '<path d="M-7,-111 L7,-111 L0,-101 Z" fill="'+orange+'"/>' +
+        '<path d="M-10,-92 L0,-87 L10,-92 L10,-81 L0,-86 L-10,-81 Z" fill="#9C6BE3"/>' +
+      '</g></g></g>' +
+      '<g class="ok"><circle cx="216" cy="126" r="14" fill="#7B3FC4" stroke="#fff" stroke-width="2"/><path d="M209,126 L214,131 L223,121" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+    '</svg>';
+  }
+
+  function scanPhoto(){
+    return '<div class="scan-bg" style="background-image:url(scan.jpg)"></div><img class="scan-photo" src="scan.jpg" alt="Scan photo">';
+  }
+
+  function silhouette(){
+    return '<svg class="silhouette" viewBox="0 0 100 160" fill="none" stroke="currentColor" stroke-width="2.2">' +
+      '<circle cx="50" cy="24" r="18"/>' +
+      '<path d="M18 150 L24 86 Q24 64 50 64 Q76 64 76 86 L82 150" stroke-linejoin="round"/>' +
+      '</svg>';
+  }
+
+  // ---------- outfit logic ----------
+  function compatibleSet(items){
+    var fams = {};
+    for(var i=0;i<items.length;i++){
+      if(items[i].family !== "neutral") fams[items[i].family] = true;
+    }
+    return Object.keys(fams).length <= 1;
+  }
+  function byCat(list, cat){ return list.filter(function(i){ return i.category === cat; }); }
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  // Weighted pick: pieces that suit shape + skin tone + height are chosen more often.
+  function pickBest(arr){
+    var p = state.profile;
+    if(!p) return pick(arr);
+    var w = arr.map(function(i){ return Math.max(0.15, 1 + itemScore(i,p)); });
+    var total = w.reduce(function(a,b){ return a+b; }, 0), r = Math.random()*total;
+    for(var k=0;k<arr.length;k++){ r -= w[k]; if(r<=0) return arr[k]; }
+    return arr[arr.length-1];
+  }
+
+  function bestOutfit(){
+    var best = null, bestScore = -Infinity;
+    for(var n=0;n<60;n++){
+      var o = buildOutfit(state.closet, [], state.bodyType);
+      if(!o) continue;
+      var s = o.reduce(function(a,i){ return a + itemScore(i, state.profile); }, 0);
+      if(s > bestScore){ best = o; bestScore = s; }
+    }
+    return best;
+  }
+
+  function comboList(p){
+    return '<div class="combos">' + p.combos.map(function(c){
+      return '<div class="combo"><div class="combo-pair"><i style="background:'+c.a[1]+'"></i><i style="background:'+c.b[1]+'"></i></div>' +
+        '<span><b>'+c.a[0]+' + '+c.b[0]+'</b><br><small style="color:var(--text-dim)">'+c.note+'</small></span></div>';
+    }).join("") + '</div>';
+  }
+
+  // ---------- AI fit preview: still demo figure with the shop item drawn on ----------
+  function garmentFill(item){
+    var n = item.name.toLowerCase();
+    if(/plaid/.test(n)) return "url(#dmPlaid)";
+    if(/yellow|butter/.test(n)) return "#F1D36B";
+    if(/jeans/.test(n)) return "#6F8FB8";
+    return ({ neutral:"#DCCFBE", warm:"#D98B6C", cool:"#8FB0D0", bold:"#A23A58" })[item.family];
+  }
+
+  function garmentSVG(item){
+    var n = item.name.toLowerCase(), F = garmentFill(item), fits = itemFits(item);
+    var st = ' fill="'+F+'" stroke="rgba(0,0,0,.28)" stroke-width="1" stroke-linejoin="round"';
+    var line = function(d){ return '<path d="'+d+'" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/>'; };
+    var TOP = 'M72,90 Q100,102 128,90 L136,104 L128,114 L123,172 L77,172 L72,114 L64,104 Z';
+    var WIDE = 'M77,165 L123,165 L132,352 L104,352 L100,212 L96,352 L68,352 Z';
+    var out = '';
+    if(item.category === "top"){
+      out += '<path d="'+TOP+'"'+st+'/>';
+      if(/peplum/.test(n)) out += '<path d="M77,158 L123,158 L133,184 L67,184 Z"'+st+'/>';
+      if(/v.?neck/.test(n)) out += '<path d="M91,93 L100,114 L109,93 Z" fill="#DDB08C"/>';
+      if(/draped/.test(n)) out += line('M84,110 Q100,124 116,110') + line('M82,128 Q100,142 118,128');
+      if(/knit/.test(n)) out += line('M78,166 L122,166') + line('M78,169 L122,169');
+    } else if(item.category === "bottom"){
+      if(/skirt/.test(n) && fits.indexOf("mini") !== -1){
+        out += '<path d="M77,165 L123,165 L134,226 L66,226 Z"'+st+'/>';
+        [84,92,100,108,116].forEach(function(x){ out += line('M'+x+',172 L'+(x+(x-100)*0.35)+',226'); });
+      } else if(/skirt/.test(n)){
+        out += '<path d="M77,165 L123,165 L142,292 L58,292 Z"'+st+'/>';
+        [82,91,100,109,118].forEach(function(x){ out += line('M'+x+',172 L'+(x+(x-100)*0.7)+',292'); });
+      } else if(/wide/.test(n)){
+        out += '<path d="'+WIDE+'"'+st+'/>' + line('M100,170 L100,212');
+      } else {
+        out += '<path d="M77,165 L123,165 L121,350 L103,350 L100,215 L97,350 L79,350 Z"'+st+'/>' + line('M100,170 L100,215') + line('M80,176 Q88,182 92,172') + line('M120,176 Q112,182 108,172');
+      }
+      out += '<rect x="77" y="163" width="46" height="6" fill="'+F+'" stroke="rgba(0,0,0,.3)" stroke-width="1"/>';
+    } else if(item.category === "dress"){
+      if(/jumpsuit/.test(n)){
+        out += '<path d="'+WIDE+'"'+st+'/>' + '<path d="M78,90 Q100,102 122,90 L125,118 L122,172 L78,172 L75,118 Z"'+st+'/>' + line('M80,94 L121,166');
+      } else {
+        var H = fits.indexOf("maxi")!==-1 || /maxi/.test(n) ? 352 : (/bodycon/.test(n) ? 236 : 290);
+        var w = /bodycon/.test(n) ? 22 : (H > 300 ? 44 : 38);
+        out += '<path d="M78,90 Q100,102 122,90 L125,118 L121,165 L'+(100+w)+','+H+' L'+(100-w)+','+H+' L79,165 L75,118 Z"'+st+'/>';
+        if(/wrap/.test(n)) out += line('M80,94 L121,166') + line('M121,166 L134,'+H);
+        if(/belt/.test(n)) out += '<rect x="78" y="158" width="44" height="8" fill="rgba(0,0,0,.35)"/>';
+        if(/empire/.test(n)) out += line('M76,124 Q100,130 124,124');
+        if(/tiered/.test(n)) out += line('M70,230 L130,230') + line('M62,292 L138,292');
+        if(/shirt/.test(n)) out += line('M100,98 L100,165') + '<path d="M90,92 L100,104 L110,92" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>';
+      }
+    } else if(item.category === "outerwear"){
+      var L = fits.indexOf("cropped")!==-1 ? 170 : (fits.indexOf("longline")!==-1 ? 262 : 208);
+      var o = fits.indexOf("oversized")!==-1 ? 5 : 0;
+      out += '<path d="M'+(74-o)+',89 L'+(61-o)+',100 L'+(53-o)+',198 L'+(66-o)+',200 L72,140 L'+(76-o)+',112 Z"'+st+'/>';
+      out += '<path d="M'+(126+o)+',89 L'+(139+o)+',100 L'+(147+o)+',198 L'+(134+o)+',200 L128,140 L'+(124+o)+',112 Z"'+st+'/>';
+      out += '<path d="M'+(74-o)+',89 L94,106 L97,'+L+' L'+(73-o)+','+L+' L'+(71-o)+',118 Z"'+st+'/>';
+      out += '<path d="M'+(126+o)+',89 L106,106 L103,'+L+' L'+(127+o)+','+L+' L'+(129+o)+',118 Z"'+st+'/>';
+      if(/blazer/.test(n)) out += line('M80,91 L90,118 L95,112') + line('M120,91 L110,118 L105,112');
+      if(/cardigan/.test(n)) [118,134,150].forEach(function(y){ if(y < L) out += '<circle cx="95" cy="'+y+'" r="1.6" fill="rgba(0,0,0,.35)"/>'; });
+    }
+    return out;
+  }
+
+  function demoFigure(item, show){
+    var skin = "#DDB08C", hair = "#2E201B", hairDk = "#1C1310";
+    return '<svg class="fig" viewBox="0 0 200 370" role="img" aria-label="Fit preview figure'+(show?', wearing '+escapeHtml(item.name):'')+'">' +
+      '<defs><pattern id="dmPlaid" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#F1CF4E"/><rect y="5" width="14" height="3" fill="#2E2A26" opacity=".5"/><rect x="5" width="3" height="14" fill="#2E2A26" opacity=".5"/><rect y="11" width="14" height="1" fill="#fff" opacity=".6"/><rect x="11" width="1" height="14" fill="#fff" opacity=".6"/></pattern></defs>' +
+      '<path d="M76,40 Q74,18 100,16 Q126,18 124,40 L134,156 Q100,166 66,156 Z" fill="'+hairDk+'"/>' +
+      '<path d="M80,205 L99,205 L97,350 L88,350 Z" fill="'+skin+'"/><path d="M101,205 L120,205 L112,350 L103,350 Z" fill="'+skin+'"/>' +
+      '<ellipse cx="91" cy="354" rx="10" ry="5" fill="#F4F1EC" stroke="#CFC8BD"/><ellipse cx="109" cy="354" rx="10" ry="5" fill="#F4F1EC" stroke="#CFC8BD"/>' +
+      '<path d="M74,92 L64,100 L58,150 L55,200 Q58,207 63,202 L66,152 L74,118 Z" fill="'+skin+'"/>' +
+      '<path d="M126,92 L136,100 L142,150 L145,200 Q142,207 137,202 L134,152 L126,118 Z" fill="'+skin+'"/>' +
+      '<path d="M80,90 Q100,100 120,90 L124,118 L122,170 L78,170 L76,118 Z" fill="#F7F4EF"/>' +
+      '<path d="M78,168 L122,168 L124,212 L102,212 L100,196 L98,212 L76,212 Z" fill="#C9CCD3"/>' +
+      '<rect x="93" y="68" width="14" height="24" rx="4" fill="'+skin+'"/>' +
+      (show ? garmentSVG(item) : '') +
+      '<ellipse cx="100" cy="50" rx="19" ry="23" fill="'+skin+'"/>' +
+      '<path d="M88,45 Q92,42 96,44.5 M104,44.5 Q108,42 112,45" fill="none" stroke="#1C1310" stroke-width="1.8"/>' +
+      '<circle cx="93" cy="50" r="1.8" fill="#2B1C14"/><circle cx="107" cy="50" r="1.8" fill="#2B1C14"/>' +
+      '<circle cx="89" cy="58" r="3.5" fill="#F2A9A0" opacity=".45"/><circle cx="111" cy="58" r="3.5" fill="#F2A9A0" opacity=".45"/>' +
+      '<path d="M95,63 Q100,66.5 105,63 Q100,64.5 95,63 Z" fill="#B86B6B" stroke="#B86B6B" stroke-width="1.4"/>' +
+      '<path d="M80,46 Q80,25 100,25 Q120,25 120,46 Q113,33 100,32 Q88,32 80,46 Z" fill="'+hair+'"/>' +
+      '<path d="M81,38 Q74,90 70,152 L82,150 Q84,90 85,48 Z" fill="'+hair+'"/><path d="M119,38 Q126,90 130,152 L118,150 Q116,90 115,48 Z" fill="'+hair+'"/>' +
+    '</svg>';
+  }
+
+  function fitChips(item){
+    var p = state.profile;
+    if(!p) return "";
+    var h = "", hr = HEIGHT_RULES[heightBand(p.heightCm)];
+    if(shapeFit(item,p)>0) h += '<span class="chip chip-match">Shape ✓</span>';
+    var c = colorFit(item.family,p);
+    if(c>=2) h += '<span class="chip chip-match">Skin tone ✓</span>';
+    else if(c<0) h += '<span class="chip chip-warn">Strong for '+SKIN_LABEL[p.skinDepth].toLowerCase()+' skin</span>';
+    var hf = heightFit(item,p);
+    if(hf>0) h += '<span class="chip chip-match">Height ✓</span>';
+    else if(hf<0) h += '<span class="chip chip-warn">Not ideal for '+hr.label.toLowerCase()+'</span>';
+    if(OCC_WORDS[state.prefs.occasion].test(item.name.toLowerCase())) h += '<span class="chip chip-match">'+OCCASION_LABEL[state.prefs.occasion]+' ✓</span>';
+    if(state.prefs.modest && modestBad(item)) h += '<span class="chip chip-warn">Less coverage</span>';
+    return h;
+  }
+
+  function whyLook(look){
+    var p = state.profile;
+    if(!p) return "";
+    var bt = BODY_TYPES[p.bodyType], hr = HEIGHT_RULES[heightBand(p.heightCm)];
+    var accent = look.map(function(i){ return i.family; }).filter(function(f){ return f!=="neutral"; })[0];
+    var skin = SKIN_LABEL[p.skinDepth].toLowerCase();
+    var colorWhy = !accent ? "all neutrals, an easy base for "+skin+" skin" :
+      colorFit(accent,p)>=2 ? FAMILY_LABEL[accent].toLowerCase()+" tones flatter your "+UNDERTONE_LABEL[p.undertone] :
+      colorFit(accent,p)<0 ? FAMILY_LABEL[accent].toLowerCase()+" is strong for "+skin+" skin, so it is balanced with neutrals" :
+      FAMILY_LABEL[accent].toLowerCase()+" accent, kept light against your skin";
+    return '<p class="score-note"><b>Shape:</b> '+bt.label+' &middot; <b>Skin:</b> '+colorWhy+' &middot; <b>Height:</b> '+hr.label+' ('+p.heightText+')' +
+      ' &middot; <b>For:</b> '+OCCASION_LABEL[state.prefs.occasion]+(state.prefs.modest ? ', modest' : '')+'</p>';
+  }
+
+  function buildOutfit(closet, excludeIds, bodyType){
+    var pick = pickBest;
+    excludeIds = excludeIds || [];
+    var pool = closet.filter(function(i){ return excludeIds.indexOf(i.id) === -1; });
+    if(pool.length < 2) pool = closet;
+    if(state.prefs.modest){
+      var covered = pool.filter(function(i){ return !modestBad(i); });
+      if(covered.length >= 2) pool = covered;
+    }
+    var dresses = byCat(pool,"dress"), tops = byCat(pool,"top"), bottoms = byCat(pool,"bottom"),
+        outer = byCat(pool,"outerwear"), shoes = byCat(pool,"shoes"), acc = byCat(pool,"accessory");
+    var preferDress = bodyType && BODY_TYPES[bodyType] && BODY_TYPES[bodyType].preferCategory === "dress";
+
+    for(var attempt=0; attempt<40; attempt++){
+      var base = [];
+      var dressChance = (preferDress ? 0.7 : 0.3) + (state.prefs.occasion === "event" ? 0.25 : 0);
+      var useDress = dresses.length && (Math.random() < dressChance || tops.length===0 || bottoms.length===0);
+      if(useDress){
+        base = [pick(dresses)];
+      } else if(tops.length && bottoms.length){
+        base = [pick(tops), pick(bottoms)];
+      } else if(dresses.length){
+        base = [pick(dresses)];
+      } else {
+        continue;
+      }
+      if(outer.length && Math.random() < 0.55){
+        var withOuter = base.concat([pick(outer)]);
+        if(compatibleSet(withOuter)) base = withOuter;
+      }
+      if(!compatibleSet(base)) continue;
+
+      var full = base.slice();
+      if(shoes.length){
+        var withShoes = full.concat([pick(shoes)]);
+        if(compatibleSet(withShoes)) full = withShoes;
+      }
+      if(acc.length && Math.random() < 0.7){
+        var withAcc = full.concat([pick(acc)]);
+        if(compatibleSet(withAcc)) full = withAcc;
+      }
+      return full;
+    }
+    return null;
+  }
+
+  function vibeLabel(items){
+    var fams = {};
+    items.forEach(function(i){ if(i.family!=="neutral") fams[i.family] = (fams[i.family]||0)+1; });
+    var keys = Object.keys(fams);
+    if(keys.length === 0) return "Neutral & Classic";
+    var top = keys.sort(function(a,b){ return fams[b]-fams[a]; })[0];
+    var map = { warm:"Warm & Grounded", cool:"Cool & Crisp", bold:"Bold Statement" };
+    return map[top] || "Neutral & Classic";
+  }
+
+  // ---------- rendering ----------
+  var screenEl, dotsEl, tabbarEl, toastEl;
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" })[c];
+    });
+  }
+
+  function thumbMarkup(item){
+    if(item.photo){
+      return '<img src="'+item.photo+'" alt="">';
+    }
+    return icon(item.category, FAMILY_COLOR[item.family]);
+  }
+
+  function renderDots(){
+    var steps = 5;
+    var current = state.phase === "mirror-idle" ? 1 :
+                  state.phase === "mirror-scan" ? 3 :
+                  state.phase === "mirror-result" ? 4 : 5;
+    if(state.phase === "app"){
+      dotsEl.innerHTML = "";
+      return;
+    }
+    var html = "";
+    for(var i=1;i<=steps;i++){
+      var cls = i < current ? "done" : (i === current ? "active" : "");
+      html += '<span class="dot '+cls+'"></span>';
+    }
+    dotsEl.innerHTML = html;
+  }
+
+  function renderTabbar(){
+    if(state.phase !== "app"){ tabbarEl.hidden = true; return; }
+    tabbarEl.hidden = false;
+    var tabs = [["closet","Closet"],["today","Today"],["shop","Shop"],["saved","Saved"],["upgrade","Upgrade"]];
+    tabbarEl.innerHTML = tabs.map(function(t){
+      var active = state.appTab === t[0];
+      return '<button class="tab'+(active?' active':'')+'" onclick="DressMe.setTab(\''+t[0]+'\')">' +
+        navIcon(t[0]) + '<span>'+t[1]+'</span></button>';
+    }).join("");
+  }
+
+  function camFrame(extra){
+    return '<div class="mirror-frame"><div class="cam-slot" id="camSlot"></div>' + (extra || '') +
+      '<div class="scan-status" id="camStatus"'+(extra ? '' : ' style="top:12px; bottom:auto;"')+'>'+escapeHtml(cam.status)+'</div></div>';
+  }
+
+  function setupCard(){
+    var c = state.calib;
+    return '<details class="add-card"'+(state.setupOpen ? ' open' : '')+' ontoggle="DressMe.setSetup(this.open)">' +
+      '<summary>Mirror setup: height calibration</summary>' +
+      '<p class="score-note">A camera can’t know how far away you stand, so height needs one calibration. Put a tape mark on the floor about 2 metres from the iPad. Have someone whose height you know stand on it, enter their height and tap Calibrate. After that, anyone on the same mark gets their height measured.</p>' +
+      '<p class="score-note"><b>Status:</b> '+(c ? 'Calibrated ✓ with a '+c.cm+' cm person on '+new Date(c.at).toLocaleDateString(undefined,{month:"short",day:"numeric"}) : 'Not calibrated yet, so height is set by hand after the scan')+'</p>' +
+      '<div class="field"><label for="calH">Height of the person on the mark (cm)</label><input type="number" id="calH" inputmode="numeric" min="120" max="220" placeholder="e.g. 163"></div>' +
+      '<div class="btnrow">' +
+        '<button class="btn btn-primary" onclick="DressMe.calibrate()">Calibrate</button>' +
+        (c ? '<button class="btn btn-ghost" onclick="DressMe.clearCalibration()">Clear</button>' : '') +
+      '</div>' +
+    '</details>';
+  }
+
+  function screenMirrorIdle(){
+    var live = state.camOn;
+    return '' +
+      '<h1 class="screen-title">Stand in front<br>of your mirror</h1>' +
+      '<p class="screen-sub">'+(live ? 'Stand on the mark about 2 metres back so your whole body is in view.' : 'Your mirror reads body shape, height, skin tone and hair color.')+'</p>' +
+      (live ? camFrame() : '<div class="mirror-frame">' + penguinGuide() + '<div class="scan-status" style="top:12px; bottom:auto;">Stand on the mark</div></div>') +
+      (cam.error ? '<div class="notice">'+escapeHtml(cam.error)+'</div>' : '') +
+      '<label class="consent"><input type="checkbox" id="consentBox" checked> I agree to a quick private style scan. The scan runs on this device, no photos are saved or sent, and I can delete my data anytime (CITRA compliant).</label>' +
+      (live ? '<button class="btn btn-primary" onclick="DressMe.beginScan()">Begin Scan</button>'
+            : '<button class="btn btn-primary" onclick="DressMe.startCamera()">Start Camera</button>') +
+      '<button class="linkbtn" onclick="DressMe.demoScan()">Use demo scan instead</button>' +
+      setupCard();
+  }
+
+  function screenMirrorScan(){
+    if(state.scanMode === "camera"){
+      return '' +
+        '<h1 class="screen-title">Scanning…</h1>' +
+        '<p class="screen-sub">Stand tall, facing the mirror, with your arms slightly away from your sides.</p>' +
+        camFrame('<div class="scanline"></div>');
+    }
+    var msg = SCAN_STEPS[state.scanStep % SCAN_STEPS.length];
+    return '' +
+      '<h1 class="screen-title">Scanning…</h1>' +
+      '<p class="screen-sub">Hold still, this takes a few seconds.</p>' +
+      '<div class="mirror-frame">' + penguinGuide(true) + '<div class="scanline"></div>' +
+      '<div class="scan-status">'+msg+'</div></div>';
+  }
+
+  function opts(label, key, list, current, fn){
+    return '<div class="optgroup"><small>'+label+'</small><div class="optrow">' + list.map(function(o){
+      return '<button class="opt'+(o[0]===current?' on':'')+'" onclick="DressMe.'+fn+'(\''+key+'\',\''+o[0]+'\')">'+o[1]+'</button>';
+    }).join("") + '</div></div>';
+  }
+
+  function traitTag(k){
+    var t = state.traits;
+    if(!t || t.source === "demo") return "";
+    if(t.edited && t.edited[k]) return '<span class="measure-tag">Adjusted</span>';
+    if(k === "heightCm" && t.heightSource !== "camera") return '<span class="measure-tag">Set me</span>';
+    return '<span class="measure-tag">Scanned</span>';
+  }
+
+  function adjustCard(){
+    var t = state.traits, m = t.measured;
+    return '<details class="add-card"'+(state.adjustOpen ? ' open' : '')+' ontoggle="DressMe.setAdjust(this.open)">' +
+      '<summary>Not quite right? Adjust your scan</summary>' +
+      opts("Body shape", "bodyType", BODY_TYPE_KEYS.map(function(k){ return [k, BODY_TYPES[k].label]; }), t.bodyType, "setTrait") +
+      '<div class="optgroup"><small>Height</small><div class="stepper">' +
+        '<button onclick="DressMe.stepHeight(-1)" aria-label="Shorter">−</button><b>'+cmText(t.heightCm)+'</b>' +
+        '<button onclick="DressMe.stepHeight(1)" aria-label="Taller">+</button></div></div>' +
+      opts("Skin depth", "skinDepth", Object.keys(SKIN_LABEL).map(function(k){ return [k, SKIN_LABEL[k]]; }), t.skinDepth, "setTrait") +
+      opts("Undertone", "undertone", UNDERTONES, t.undertone, "setTrait") +
+      opts("Hair", "hairKey", Object.keys(HAIR).map(function(k){ return [k, HAIR[k]]; }), t.hairKey, "setTrait") +
+      (m ? '<p class="score-note">Scan readings: shoulders to hips '+m.sh.toFixed(2)+', waist to hips '+m.wh.toFixed(2)+'. These are estimates; loose clothing such as an abaya changes them, so adjust anything that looks off.</p>' : '') +
+    '</details>';
+  }
+
+  function prefsCard(){
+    var pr = state.prefs;
+    return '<div class="result-card"><div class="result-label">Customize your suggestions</div>' +
+      opts("Occasion", "occasion", OCCASIONS, pr.occasion, "setPref") +
+      opts("Style", "vibe", VIBES, pr.vibe, "setPref") +
+      '<div class="switch-row"><span><b>Modest coverage</b><br><small style="color:var(--sub)">Longer lengths and looser fits, no minis</small></span>' +
+      '<label class="switch"><input type="checkbox" aria-label="Modest coverage"'+(pr.modest ? ' checked' : '')+' onchange="DressMe.setPref(\'modest\', this.checked)"><span></span></label></div>' +
+    '</div>';
+  }
+
+  function swatches(list){
+    return '<div class="swatchrow">' + list.map(function(c){ return '<div class="swatch"><div class="swatch-dot" style="background:'+c[1]+'"></div><span>'+c[0]+'</span></div>'; }).join("") + '</div>';
+  }
+
+  function screenMirrorResult(){
+    var pickItems = state.todayLook || [];
+    var p = state.profile, bt = BODY_TYPES[p.bodyType], hr = HEIGHT_RULES[heightBand(p.heightCm)];
+    return '' +
+      '<h1 class="screen-title">Here’s your<br>look for today</h1>' +
+      '<div class="result-card">' +
+        '<div class="result-label">Your Scan</div>' +
+        '<div class="profile-grid">' +
+          '<div><small>Body shape'+traitTag("bodyType")+'</small><b>'+bt.label+'</b></div>' +
+          '<div><small>Height'+traitTag("heightCm")+'</small><b>'+p.heightText+'</b></div>' +
+          '<div><small>Skin tone'+traitTag("skinDepth")+'</small><b>'+p.skinText+'</b></div>' +
+          '<div><small>Hair'+traitTag("hairKey")+'</small><b>'+p.hair+'</b></div>' +
+        '</div>' +
+        '<p style="font-size:.78rem;color:var(--text-dim);margin:10px 0 0;">'+bt.tip+' '+hr.tip+'</p>' +
+      '</div>' +
+      adjustCard() +
+      prefsCard() +
+      '<div class="result-card">' +
+        '<div class="result-label">Best Colors On You &middot; '+p.season+'</div>' + swatches(p.palette) +
+      '</div>' +
+      (p.hijab ? '<div class="result-card"><div class="result-label">Hijab Shades That Light Up Your Face</div>' + swatches(p.hijab) +
+        '<p class="score-note">Worn closest to your face, these flatter your '+UNDERTONE_LABEL[p.undertone]+'.</p></div>' : '') +
+      '<div class="result-card">' +
+        '<div class="result-label">Color Combos For You</div>' + comboList(p) +
+        '<p class="score-note">Skip: '+p.avoidColors+'.</p>' +
+      '</div>' +
+      '<div class="result-card">' +
+        '<div class="result-label">Today’s Pick</div>' +
+        '<p class="result-value">'+pickItems.map(function(i){return escapeHtml(i.name);}).join(" + ")+'</p>' +
+        '<div class="pick-row">' +
+          pickItems.map(function(i){
+            return '<div class="pick-item">'+thumbMarkup(i)+'<span>'+escapeHtml(i.name)+'</span></div>';
+          }).join("") +
+        '</div>' +
+        (pickItems.length ? whyLook(pickItems) : '') +
+        '<div class="btnrow"><button class="btn btn-ghost" onclick="DressMe.shuffle(true)">Shuffle</button></div>' +
+      '</div>' +
+      '<button class="btn btn-primary" onclick="DressMe.sendToPhone()">Send Outfit to Phone →</button>' +
+      '<button class="linkbtn" onclick="DressMe.rescan()">Scan again</button>';
+  }
+
+  function outfitPieceMarkup(item){
+    return '<div class="outfit-piece">' +
+      '<div class="thumb">'+thumbMarkup(item)+'</div>' +
+      '<div class="pname">'+escapeHtml(item.name)+'</div>' +
+      familyChip(item.family) +
+    '</div>';
+  }
+
+  function screenToday(){
+    var look = state.todayLook;
+    if(!look || !look.length){
+      return '' +
+        '<h1 class="screen-title">Today’s Look</h1>' +
+        '<div class="empty">' + navIcon("today") +
+        '<p>No look yet. Tap below to let Dress Me style you from your closet.</p></div>' +
+        '<button class="btn btn-primary" onclick="DressMe.shuffle()">Create Today’s Look</button>';
+    }
+    var btNote = whyLook(look);
+    return '' +
+      '<h1 class="screen-title">Today’s Look</h1>' +
+      '<div class="today-hero">' +
+        '<span class="vibe-tag">'+vibeLabel(look)+'</span>' +
+        '<div class="outfit-row">' + look.map(outfitPieceMarkup).join("") + '</div>' +
+        btNote +
+      '</div>' +
+      '<div class="btnrow">' +
+        '<button class="btn btn-ghost" onclick="DressMe.shuffle()">Shuffle</button>' +
+        '<button class="btn btn-primary" onclick="DressMe.saveLook()">Save This Look</button>' +
+      '</div>' +
+      '<div style="height:14px"></div>' + prefsCard() +
+      '<button class="linkbtn" onclick="DressMe.rescan()">Back to the mirror</button>';
+  }
+
+  function screenCloset(){
+    var grid = state.closet.map(function(item){
+      return '<div class="garment-card">' +
+        '<button class="rm-btn" onclick="DressMe.removeItem(\''+item.id+'\')" aria-label="Remove">×</button>' +
+        '<div class="garment-thumb">'+thumbMarkup(item)+'</div>' +
+        '<div class="garment-name">'+escapeHtml(item.name)+'</div>' +
+        '<div class="chiprow">' +
+          '<span class="chip chip-cat">'+CATEGORY_LABEL[item.category]+'</span>' +
+          familyChip(item.family) +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+    var photoThumb = state.pendingPhoto ? '<img src="'+state.pendingPhoto+'" alt="">' : icon("top","#9AA3C4");
+
+    return '' +
+      '<h1 class="screen-title">My Closet</h1>' +
+      '<p class="screen-sub">'+state.closet.length+' items saved</p>' +
+      '<details class="add-card">' +
+        '<summary>+ Add an item</summary>' +
+        '<div class="field"><label for="itName">Name</label><input type="text" id="itName" placeholder="e.g. Olive Linen Shirt"></div>' +
+        '<div class="field"><label for="itCat">Category</label><select id="itCat">' +
+          '<option value="top">Top</option><option value="bottom">Bottom</option><option value="dress">Dress</option>' +
+          '<option value="outerwear">Outerwear</option><option value="shoes">Shoes</option><option value="accessory">Accessory</option>' +
+        '</select></div>' +
+        '<div class="field"><label for="itFam">Color family</label><select id="itFam">' +
+          '<option value="neutral">Neutral (navy, cream, black, beige)</option>' +
+          '<option value="warm">Warm (gold, camel, rust, blush)</option>' +
+          '<option value="cool">Cool (sky blue, teal, lavender)</option>' +
+          '<option value="bold">Bold (emerald, red, fuchsia)</option>' +
+        '</select></div>' +
+        '<div class="file-row">' +
+          '<div class="file-thumb">'+photoThumb+'</div>' +
+          '<label class="file-label">Choose photo<input type="file" accept="image/*" id="itPhoto" onchange="DressMe.handlePhoto(event)"></label>' +
+        '</div>' +
+        '<div class="field"><button class="btn btn-primary" onclick="DressMe.addItem()">Add to Closet</button></div>' +
+      '</details>' +
+      '<div class="closet-grid">' + grid + '</div>';
+  }
+
+  function screenSaved(){
+    if(!state.savedLooks.length){
+      return '<h1 class="screen-title">Saved Looks</h1>' +
+        '<div class="empty">' + navIcon("saved") +
+        '<p>No looks saved yet. Go to Today and tap Save This Look.</p></div>';
+    }
+    var cards = state.savedLooks.slice().reverse().map(function(look){
+      var thumbs = look.items.slice(0,3).map(function(i){
+        return '<div class="thumb">'+thumbMarkup(i)+'</div>';
+      }).join("");
+      return '<div class="saved-card">' +
+        '<div class="saved-thumbs">'+thumbs+'</div>' +
+        '<div class="saved-meta">' +
+          '<div class="snames">'+look.items.map(function(i){return i.name;}).join(" + ")+'</div>' +
+          '<div class="sdate">Saved '+look.date+'</div>' +
+        '</div>' +
+        '<button class="rm-btn" style="position:static" onclick="DressMe.removeLook(\''+look.id+'\')" aria-label="Remove">×</button>' +
+      '</div>';
+    }).join("");
+    return '<h1 class="screen-title">Saved Looks</h1>' + cards;
+  }
+
+  function storeItemRow(store, item, idx, showStore){
+    return '<div class="store-item">' +
+      '<div class="si-thumb">'+icon(item.category, FAMILY_COLOR[item.family])+'</div>' +
+      '<div class="si-meta">' +
+        '<div class="si-name">'+escapeHtml(item.name)+'</div>' +
+        '<div class="si-sub">'+(showStore?'<span class="chip chip-cat">'+store.name+'</span>':'')+familyChip(item.family)+fitChips(item)+'</div>' +
+      '</div>' +
+      '<div class="si-right">' +
+        '<span class="si-price">KD '+item.price+'</span>' +
+        '<button class="btn btn-sm btn-ghost" onclick="DressMe.openTryOn(\''+store.id+'\','+idx+')">Preview</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function storeSection(store){
+    var sub = store.kind === "instore" ? store.location : store.shipping;
+    var kindLabel = store.kind === "instore" ? "In store" : "Online";
+    return '<div class="store-head"><span class="store-name">'+store.name+'</span><span class="chip chip-kind">'+kindLabel+'</span></div>' +
+      '<p class="store-sub">'+sub+'</p>' +
+      store.items.map(function(it,idx){ return { it:it, idx:idx, sc:itemScore(it,state.profile) }; })
+        .sort(function(a,b){ return b.sc-a.sc; })
+        .map(function(r){ return storeItemRow(store,r.it,r.idx); }).join("");
+  }
+
+  function screenShop(){
+    if(state.shopPreview) return screenTryOn();
+    var p = state.profile;
+    if(!p){
+      return '<h1 class="screen-title">Shop For You</h1>' +
+        '<div class="empty">'+navIcon("shop")+'<p>Scan at the mirror first so Dress Me can read your body shape, skin tone and height, then match you with real pieces from Kuwait stores and online.</p></div>';
+    }
+    var b = BODY_TYPES[p.bodyType], hr = HEIGHT_RULES[heightBand(p.heightCm)];
+    var chips = b.flatters.map(function(f){ return '<span class="chip chip-flatter">'+f+'</span>'; }).join("");
+    var all = [];
+    STORES.forEach(function(s){ s.items.forEach(function(it,idx){ all.push({ s:s, it:it, idx:idx, sc:itemScore(it,p) }); }); });
+    all.sort(function(a,b2){ return b2.sc-a.sc; });
+    var top = all.slice(0,3).map(function(x){ return storeItemRow(x.s, x.it, x.idx, true); }).join("");
+    var stores = STORES.map(storeSection).join('<div class="store-divider"></div>');
+    return '<h1 class="screen-title">Picked for your<br>shape, skin &amp; height</h1>' +
+      '<div class="result-card">' +
+        '<div class="result-label">'+b.label+' &middot; '+(p.skinText || SKIN_LABEL[p.skinDepth]+', '+p.undertone)+' &middot; '+hr.label+'</div>' +
+        '<p style="margin:6px 0 10px;font-size:.82rem;color:var(--paper);">'+b.tip+'</p>' +
+        '<div class="chiprow">'+chips+'</div>' +
+        '<p class="score-note">'+hr.tip+'</p>' +
+      '</div>' +
+      '<div class="result-card"><div class="result-label">Color combos to shop for</div>'+comboList(p)+'</div>' +
+      '<div class="store-head"><span class="store-name">Top matches for you</span><span class="chip chip-kind">All stores</span></div>' +
+      '<p class="store-sub">Ranked on body shape + skin tone + height</p>' + top +
+      '<div class="store-divider"></div>' +
+      stores;
+  }
+
+  function screenTryOn(){
+    var ref = state.shopPreview;
+    var store = STORES.filter(function(s){ return s.id===ref.storeId; })[0];
+    var item = store.items[ref.idx];
+    var bt = state.bodyType ? BODY_TYPES[state.bodyType] : null;
+    return '<h1 class="screen-title">AI Fit Preview</h1>' +
+      '<div class="mirror-frame tryon-frame">' +
+        demoFigure(item, !state.previewBefore) +
+        (state.previewBefore ? '' : '<div class="scanline once"></div>') +
+        '<div class="scan-status">'+(state.previewBefore ? 'Before' : 'Wearing: '+escapeHtml(item.name))+'</div>' +
+      '</div>' +
+      '<div class="segmented">' +
+        '<button class="'+(state.previewBefore?"on":"")+'" onclick="DressMe.setBefore(true)">Before</button>' +
+        '<button class="'+(!state.previewBefore?"on":"")+'" onclick="DressMe.setBefore(false)">With item</button>' +
+      '</div>' +
+      '<div class="result-card">' +
+        '<div class="result-label">'+store.name+' · KD '+item.price+'</div>' +
+        '<p class="result-value">'+escapeHtml(item.name)+'</p>' +
+        '<div class="chiprow" style="margin-top:8px">'+fitChips(item)+'</div>' +
+        (bt ? '<p style="font-size:.78rem;color:var(--text-dim);margin:6px 0 0;">'+bt.tip+'</p>' : '') +
+      '</div>' +
+      '<button class="btn btn-ghost" onclick="DressMe.closeTryOn()">← Back to Shop</button>';
+  }
+
+  function screenUpgrade(){
+    var monthly = state.pricePeriod === "monthly";
+    var priceHtml = monthly ?
+      '<div class="pprice">KD 1.5 <span>/ month</span></div>' :
+      '<div class="pprice">KD 12 <span>/ year &middot; save 33%</span></div>';
+    return '' +
+      '<h1 class="screen-title">Upgrade your styling</h1>' +
+      '<div class="pricing-card">' +
+        '<span class="ptier">Free</span>' +
+        '<div class="pprice">KD 0</div>' +
+        '<ul class="pfeat"><li>'+check()+'Digital closet, unlimited photos</li><li>'+check()+'1 outfit suggestion per day</li></ul>' +
+        '<button class="btn btn-ghost" disabled>Current Plan</button>' +
+      '</div>' +
+      '<div class="pricing-card featured">' +
+        '<span class="ptier ptier-gold">Premium</span>' +
+        '<div class="segmented">' +
+          '<button class="'+(monthly?"on":"")+'" onclick="DressMe.setPeriod(\'monthly\')">Monthly</button>' +
+          '<button class="'+(!monthly?"on":"")+'" onclick="DressMe.setPeriod(\'yearly\')">Yearly</button>' +
+        '</div>' +
+        priceHtml +
+        '<ul class="pfeat"><li>'+check("var(--gold)")+'Unlimited daily outfit ideas</li><li>'+check("var(--gold)")+'Shopping matches from Kuwait &amp; online stores</li><li>'+check("var(--gold)")+'Event &amp; occasion looks</li></ul>' +
+        '<button class="btn btn-primary" onclick="DressMe.toast(\'Coming soon\')">Upgrade, '+(monthly?"KD 1.5/mo":"KD 12/yr")+'</button>' +
+      '</div>' +
+      '<div class="pricing-card">' +
+        '<span class="ptier">Smart Mirror</span>' +
+        '<div class="pprice">KD 650</div>' +
+        '<ul class="pfeat"><li>'+check()+'Full length mirror + body scan</li><li>'+check()+'1 year warranty &amp; setup help</li></ul>' +
+        '<button class="btn btn-ghost" onclick="DressMe.toast(\'Coming soon\')">Preorder, KD 650</button>' +
+      '</div>';
+  }
+  function check(color){ return '<svg viewBox="0 0 24 24" fill="none" stroke="'+(color||"var(--lilac)")+'" stroke-width="2.4" stroke-linecap="round"><polyline points="4,13 9,18 20,6"/></svg>'; }
+
+  function render(keepScroll){
+    renderDots();
+    renderTabbar();
+    var html;
+    if(state.phase === "mirror-idle") html = screenMirrorIdle();
+    else if(state.phase === "mirror-scan") html = screenMirrorScan();
+    else if(state.phase === "mirror-result") html = screenMirrorResult();
+    else {
+      if(state.appTab === "today") html = screenToday();
+      else if(state.appTab === "closet") html = screenCloset();
+      else if(state.appTab === "shop") html = screenShop();
+      else if(state.appTab === "saved") html = screenSaved();
+      else html = screenUpgrade();
+    }
+    var keepAt = screenEl.scrollTop;
+    screenEl.innerHTML = html;
+    screenEl.scrollTop = keepScroll ? keepAt : 0;
+    attachCam();
+  }
+
+  // ---------- actions ----------
+  var toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
+  }
+
+  // ======================================================================
+  // v3 camera engine: on-device pose detection + body segmentation
+  // (MediaPipe Pose Landmarker, files bundled in /vendor so it works offline).
+  // Nothing leaves the device: frames are read, measured and dropped.
+  // ======================================================================
+  var cam = { stream:null, video:null, canvas:null, ctx:null, wrap:null, grab:null, gctx:null,
+              landmarker:null, running:false, lastTs:-1, status:"Stand on the mark",
+              collector:null, lastMeas:null, error:null, slotW:0, slotH:0 };
+
+  var BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[28,30],[29,31],[30,32],[27,31],[28,32]];
+
+  function camEls(){
+    if(cam.wrap) return;
+    cam.wrap = document.createElement("div"); cam.wrap.className = "cam-wrap";
+    cam.video = document.createElement("video");
+    cam.video.setAttribute("playsinline", ""); cam.video.setAttribute("muted", ""); cam.video.muted = true; cam.video.autoplay = true;
+    cam.canvas = document.createElement("canvas");
+    cam.wrap.appendChild(cam.video); cam.wrap.appendChild(cam.canvas);
+    cam.ctx = cam.canvas.getContext("2d");
+    cam.grab = document.createElement("canvas");
+    cam.gctx = cam.grab.getContext("2d", { willReadFrequently:true });
+  }
+
+  function setStatus(msg){
+    cam.status = msg;
+    var el = document.getElementById("camStatus");
+    if(el && el.textContent !== msg) el.textContent = msg;
+  }
+
+  function attachCam(){
+    var slot = document.getElementById("camSlot");
+    if(!slot || !cam.wrap) return;
+    slot.appendChild(cam.wrap);
+    cam.slotW = 0;
+    sizeWrap();
+    if(cam.stream && cam.video.paused) cam.video.play().catch(function(){});
+  }
+
+  // Fit the video (and overlay) inside the mirror frame without cropping, so the whole body shows.
+  function sizeWrap(){
+    var slot = cam.wrap && cam.wrap.parentNode, v = cam.video;
+    if(!slot || !slot.id || !v.videoWidth) return;
+    var sw = slot.clientWidth, sh = slot.clientHeight;
+    if(sw === cam.slotW && sh === cam.slotH) return;
+    cam.slotW = sw; cam.slotH = sh;
+    var s = Math.min(sw / v.videoWidth, sh / v.videoHeight);
+    cam.wrap.style.width = Math.round(v.videoWidth * s) + "px";
+    cam.wrap.style.height = Math.round(v.videoHeight * s) + "px";
+  }
+
+  function loadLandmarker(){
+    if(cam.landmarker) return Promise.resolve();
+    var base = new URL("vendor/", location.href).href;
+    return import(base + "vision_bundle.mjs").then(function(v){
+      return v.FilesetResolver.forVisionTasks(base + "wasm").then(function(fs){
+        function opts(delegate){
+          return { baseOptions:{ modelAssetPath: base + "pose_landmarker_full.task", delegate: delegate },
+                   runningMode:"VIDEO", numPoses:1, outputSegmentationMasks:true,
+                   minPoseDetectionConfidence:0.5, minPosePresenceConfidence:0.5, minTrackingConfidence:0.5 };
+        }
+        return v.PoseLandmarker.createFromOptions(fs, opts("GPU"))
+          .catch(function(){ return v.PoseLandmarker.createFromOptions(fs, opts("CPU")); });
+      });
+    }).then(function(lm){ cam.landmarker = lm; });
+  }
+
+  function startCamera(){
+    cam.error = null;
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      cam.error = "This browser can’t open the camera. Open the app in Safari from its https link.";
+      render(); return;
+    }
+    camEls();
+    state.camOn = true;
+    cam.status = "Opening camera…";
+    render();
+    navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:"user", width:{ ideal:1920 }, height:{ ideal:1080 } } })
+      .then(function(stream){
+        cam.stream = stream;
+        cam.video.srcObject = stream;
+        return cam.video.play();
+      })
+      .then(function(){ setStatus("Loading body scanner…"); return loadLandmarker(); })
+      .then(function(){
+        cam.running = true;
+        setStatus("Step onto the mark");
+        requestAnimationFrame(loop);
+      })
+      .catch(function(err){
+        stopCamera();
+        var name = err && err.name;
+        cam.error = name === "NotAllowedError" ?
+          "Camera access was blocked. On the iPad go to Settings → Apps → Safari → Camera, choose Allow, then reload this page." :
+          "Couldn’t start the camera scanner ("+((err && (err.message || err.name)) || "unknown error")+"). You can still use the demo scan.";
+        render();
+      });
+  }
+
+  function stopCamera(){
+    cam.running = false;
+    cam.collector = null;
+    if(cam.stream){ cam.stream.getTracks().forEach(function(t){ t.stop(); }); }
+    cam.stream = null;
+    if(cam.video) cam.video.srcObject = null;
+    state.camOn = false;
+  }
+
+  function loop(){
+    if(!cam.running) return;
+    var v = cam.video;
+    // Only run the model while the camera is on screen (saves battery on the results screens).
+    if(v.readyState >= 2 && v.videoWidth && document.getElementById("camSlot")){
+      if(cam.canvas.width !== v.videoWidth || cam.canvas.height !== v.videoHeight){
+        cam.canvas.width = v.videoWidth; cam.canvas.height = v.videoHeight;
+        cam.grab.width = v.videoWidth; cam.grab.height = v.videoHeight;
+        cam.slotW = 0;
+      }
+      sizeWrap();
+      var ts = performance.now();
+      if(ts <= cam.lastTs) ts = cam.lastTs + 1;
+      cam.lastTs = ts;
+      try{ cam.landmarker.detectForVideo(v, ts, onPose); }catch(e){}
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function vis(p){ return p && (p.visibility === undefined || p.visibility > 0.5) && p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1; }
+
+  function poseCheck(lm){
+    if(!lm) return { ok:false, msg:"Step in front of the mirror" };
+    var core = [0,11,12,23,24];
+    for(var i=0;i<core.length;i++) if(!vis(lm[core[i]])) return { ok:false, msg:"Face the mirror so I can see you" };
+    var feet = [27,28,29,30,31,32].filter(function(k){ return vis(lm[k]) && lm[k].y < 0.99; });
+    if(feet.length < 3) return { ok:false, msg:"Step back so your feet are in view" };
+    if(lm[0].y < 0.07) return { ok:false, msg:"Step back a little, your head is cut off" };
+    var span = Math.max(lm[27].y, lm[28].y) - lm[0].y;
+    if(span < 0.42) return { ok:false, msg:"Step a little closer" };
+    if(Math.abs(lm[11].x - lm[12].x) < 0.03) return { ok:false, msg:"Turn to face the mirror" };
+    return { ok:true, msg:"You’re on the mark ✓" };
+  }
+
+  function onPose(res){
+    var lm = res.landmarks && res.landmarks[0];
+    var W = cam.canvas.width, H = cam.canvas.height, ctx = cam.ctx;
+    ctx.clearRect(0, 0, W, H);
+    var check = poseCheck(lm);
+    if(lm) drawSkeleton(lm, check.ok);
+
+    var c = cam.collector;
+    if(c){
+      if(check.ok && res.segmentationMasks && res.segmentationMasks[0]){
+        var m = null;
+        try{ m = measureFrame(lm, res.segmentationMasks[0]); }catch(e){}
+        if(m){ c.items.push(m); cam.lastMeas = m; c.onProgress(c.items.length / c.need); }
+      } else if(!check.ok){
+        c.onWait(check.msg);
+      }
+      if(cam.lastMeas && check.ok) drawMeasure(cam.lastMeas);
+      if(c.items.length >= c.need || performance.now() - c.start > c.timeout){
+        cam.collector = null;
+        c.onDone(c.items);
+      }
+    } else {
+      setStatus(check.ok ? (state.phase === "mirror-idle" ? "You’re on the mark ✓ Tap Begin Scan" : check.msg) : check.msg);
+    }
+  }
+
+  function drawSkeleton(lm, ok){
+    var W = cam.canvas.width, H = cam.canvas.height, ctx = cam.ctx;
+    var X = function(p){ return (1 - p.x) * W; }, Y = function(p){ return p.y * H; };
+    ctx.lineWidth = Math.max(2, W * 0.006);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = ok ? "rgba(201,168,255,.95)" : "rgba(255,255,255,.55)";
+    ctx.shadowColor = "rgba(170,120,255,.8)"; ctx.shadowBlur = ok ? 12 : 0;
+    BONES.forEach(function(b){
+      var a = lm[b[0]], z = lm[b[1]];
+      if(!a || !z || (a.visibility < 0.3) || (z.visibility < 0.3)) return;
+      ctx.beginPath(); ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(z), Y(z)); ctx.stroke();
+    });
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = ok ? "#FFFFFF" : "rgba(255,255,255,.7)";
+    [0,11,12,13,14,15,16,23,24,25,26,27,28].forEach(function(k){
+      var p = lm[k]; if(!p || p.visibility < 0.3) return;
+      ctx.beginPath(); ctx.arc(X(p), Y(p), Math.max(3, W * 0.007), 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  // Measurement lines on the body during the scan: the "wow" overlay.
+  function drawMeasure(m){
+    var W = cam.canvas.width, H = cam.canvas.height, ctx = cam.ctx;
+    ctx.font = "600 " + Math.round(H * 0.024) + "px -apple-system, Inter, sans-serif";
+    ctx.textBaseline = "middle";
+    [["Shoulders", m.rows.s], ["Waist", m.rows.w], ["Hips", m.rows.h]].forEach(function(r){
+      var row = r[1]; if(!row) return;
+      var x1 = (1 - row.r) * W, x2 = (1 - row.l) * W, y = row.y * H;
+      ctx.strokeStyle = "#F5C04A"; ctx.lineWidth = Math.max(2, W * 0.004);
+      ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x1, y - 10); ctx.lineTo(x1, y + 10); ctx.moveTo(x2, y - 10); ctx.lineTo(x2, y + 10); ctx.stroke();
+      ctx.fillStyle = "rgba(20,14,30,.6)";
+      var tw = ctx.measureText(r[0]).width;
+      ctx.fillRect(x2 + 10, y - H * 0.018, tw + 16, H * 0.036);
+      ctx.fillStyle = "#FFFFFF"; ctx.fillText(r[0], x2 + 18, y);
+    });
+    if(m.headTop != null && m.foot != null){
+      var hx = W * 0.06;
+      ctx.strokeStyle = "rgba(201,168,255,.9)"; ctx.lineWidth = Math.max(2, W * 0.003);
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.moveTo(hx, m.headTop * H); ctx.lineTo(hx, m.foot * H); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // ---------- measurement maths ----------
+  function median(arr){
+    var s = arr.filter(function(x){ return x != null && !isNaN(x); }).sort(function(a,b){ return a-b; }), n = s.length;
+    if(!n) return null;
+    return n % 2 ? s[(n-1)/2] : (s[n/2-1] + s[n/2]) / 2;
+  }
+
+  function toLab(r, g, b){
+    function lin(c){ c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+    var R = lin(r), G = lin(g), B = lin(b);
+    var X = (R*0.4124 + G*0.3576 + B*0.1805) / 0.95047, Y = R*0.2126 + G*0.7152 + B*0.0722, Z = (R*0.0193 + G*0.1192 + B*0.9505) / 1.08883;
+    function f(t){ return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16/116; }
+    var fx = f(X), fy = f(Y), fz = f(Z);
+    return [116*fy - 16, 500*(fx - fy), 200*(fy - fz)];
+  }
+
+  // Median Lab color of a rectangle of the current frame (video pixel coords).
+  function regionLab(x0, y0, w, h, minL, maxL){
+    var GW = cam.grab.width, GH = cam.grab.height;
+    x0 = Math.max(0, Math.round(x0)); y0 = Math.max(0, Math.round(y0));
+    w = Math.min(GW - x0, Math.max(2, Math.round(w))); h = Math.min(GH - y0, Math.max(2, Math.round(h)));
+    if(w <= 0 || h <= 0) return null;
+    var d = cam.gctx.getImageData(x0, y0, w, h).data, Ls = [], As = [], Bs = [];
+    for(var i=0;i<d.length;i+=4){
+      var lab = toLab(d[i], d[i+1], d[i+2]);
+      if(lab[0] >= minL && lab[0] <= maxL){ Ls.push(lab[0]); As.push(lab[1]); Bs.push(lab[2]); }
+    }
+    return Ls.length >= 4 ? [median(Ls), median(As), median(Bs)] : null;
+  }
+
+  function measureFrame(lm, mask){
+    var mw = mask.width, mh = mask.height, m = mask.getAsFloat32Array();
+    function at(x, y){ x = x|0; y = y|0; return (x < 0 || y < 0 || x >= mw || y >= mh) ? 0 : m[y*mw + x]; }
+    // Width of the body silhouette at one row, keeping only the run that contains the body's centre line
+    // (so arms held slightly out are not counted).
+    function run(yN, cxN){
+      var y = Math.round(yN * mh), cx = Math.round(cxN * mw);
+      if(at(cx, y) < 0.5){
+        var found = -1;
+        for(var d=1; d<mw*0.05; d++){ if(at(cx+d, y) >= 0.5){ found = cx+d; break; } if(at(cx-d, y) >= 0.5){ found = cx-d; break; } }
+        if(found < 0) return null;
+        cx = found;
+      }
+      var l = cx, r = cx;
+      while(l > 0 && at(l-1, y) >= 0.5) l--;
+      while(r < mw-1 && at(r+1, y) >= 0.5) r++;
+      return { w:r - l + 1, l:l / mw, r:(r + 1) / mw, y:yN };
+    }
+
+    var sy = (lm[11].y + lm[12].y) / 2, hy = (lm[23].y + lm[24].y) / 2, T = hy - sy;
+    if(T <= 0.02) return null;
+    var sx = (lm[11].x + lm[12].x) / 2, hx = (lm[23].x + lm[24].x) / 2;
+    var cxAt = function(k){ return sx + (hx - sx) * k; };
+
+    var S = run(sy + 0.06*T, cxAt(0.06));
+    var Wst = null, Hip = null;
+    for(var k=0.45; k<=0.86; k+=0.04){ var r1 = run(sy + k*T, cxAt(k)); if(r1 && (!Wst || r1.w < Wst.w)) Wst = r1; }
+    for(var j=-0.05; j<=0.26; j+=0.03){ var r2 = run(hy + j*T, hx); if(r2 && (!Hip || r2.w > Hip.w)) Hip = r2; }
+    if(!S || !Wst || !Hip || Hip.w < 4) return null;
+
+    // Height: top of the head (from the silhouette) to the lowest foot point.
+    var noseX = lm[0].x, top = null;
+    for(var dx=-0.015; dx<=0.015; dx+=0.005){
+      var col = Math.round((noseX + dx) * mw), lim = Math.round(lm[0].y * mh);
+      for(var yy=0; yy<lim; yy++){ if(at(col, yy) >= 0.5){ if(top === null || yy < top) top = yy; break; } }
+    }
+    var foot = Math.max.apply(null, [27,28,29,30,31,32].filter(function(k){ return vis(lm[k]); }).map(function(k){ return lm[k].y; }));
+    var headTop = top === null ? null : top / mh;
+    var frac = headTop === null ? null : foot - headTop;
+
+    // Colors: copy this frame, then sample the cheeks (skin) and the top of the head (hair / hijab).
+    var GW = cam.grab.width, GH = cam.grab.height;
+    cam.gctx.drawImage(cam.video, 0, 0, GW, GH);
+    var px = function(p){ return { x:p.x * GW, y:p.y * GH }; };
+    var nose = px(lm[0]), eL = px(lm[2]), eR = px(lm[5]), mL = px(lm[9]), mR = px(lm[10]);
+    var eyeD = Math.hypot(eL.x - eR.x, eL.y - eR.y);
+    var skin = null, hair = null;
+    if(eyeD > 6){
+      var rr = Math.max(2, eyeD * 0.2), samples = [];
+      [[eL, mL], [eR, mR]].forEach(function(pair){
+        var e = pair[0], mo = pair[1];
+        var cx = e.x + (e.x - nose.x) * 0.15, cy = (e.y + mo.y) / 2;
+        var lab = regionLab(cx - rr, cy - rr, rr*2, rr*2, 18, 96);
+        if(lab) samples.push(lab);
+      });
+      if(samples.length) skin = [0,1,2].map(function(i){ return median(samples.map(function(s){ return s[i]; })); });
+      if(headTop !== null){
+        var topPx = headTop * GH, headH = Math.max(eyeD * 2.5, ((mL.y + mR.y) / 2 - topPx) * 1.15);
+        hair = regionLab(nose.x - eyeD * 0.6, topPx + headH * 0.04, eyeD * 1.2, headH * 0.12, 0, 100);
+      }
+    }
+
+    return { sh:S.w / Hip.w, wh:Wst.w / Hip.w, frac:frac, skin:skin, hair:hair,
+             headTop:headTop, foot:foot, rows:{ s:S, w:Wst, h:Hip } };
+  }
+
+  // ---------- readings → traits ----------
+  function classifyShape(sh, wh){
+    if(wh >= 0.88) return "apple";
+    if(sh < 1.0) return "pear";
+    if(sh > 1.22) return "invertedTriangle";
+    if(wh <= 0.74) return "hourglass";
+    return "rectangle";
+  }
+  function classifySkin(lab){
+    var L = lab[0], hue = Math.atan2(lab[2], lab[1]) * 180 / Math.PI;
+    var depth = L > 80 ? "fair" : L > 70 ? "light" : L > 58 ? "medium" : L > 45 ? "tan" : "deep";
+    var under = hue > 62 ? "warm" : (hue < 50 ? "cool" : "neutral");
+    return { depth:depth, undertone:under };
+  }
+  function classifyHair(lab){
+    var L = lab[0], a = lab[1], b = lab[2], C = Math.hypot(a, b), hue = Math.atan2(b, a) * 180 / Math.PI;
+    if(C > 25 && (hue < 10 || hue > 100)) return "covered";   // colored scarf, not a natural hair shade
+    if(L > 80) return "covered";                              // white or very light scarf
+    if(L < 15) return "black";
+    if(L < 30) return "darkbrown";
+    if(L < 44) return (a > 14 && C > 22) ? "auburn" : "brown";
+    if(L < 60) return (a > 16) ? "auburn" : "lightbrown";
+    return C < 12 ? "grey" : "blonde";
+  }
+
+  function analyze(items){
+    var sh = median(items.map(function(i){ return i.sh; })), wh = median(items.map(function(i){ return i.wh; }));
+    var frac = median(items.map(function(i){ return i.frac; }));
+    var sk = items.filter(function(i){ return i.skin; }), hr = items.filter(function(i){ return i.hair; });
+    var skin = sk.length ? [0,1,2].map(function(k){ return median(sk.map(function(i){ return i.skin[k]; })); }) : null;
+    var hair = hr.length ? [0,1,2].map(function(k){ return median(hr.map(function(i){ return i.hair[k]; })); }) : null;
+    var s = skin ? classifySkin(skin) : { depth:"medium", undertone:"neutral" };
+    var measuredH = state.calib && frac ? Math.round(state.calib.k * frac) : null;
+    if(measuredH && (measuredH < 120 || measuredH > 215)) measuredH = null;
+    return {
+      bodyType: classifyShape(sh, wh),
+      heightCm: measuredH || (state.traits && state.traits.heightCm) || 160,
+      heightSource: measuredH ? "camera" : "default",
+      skinDepth: s.depth, undertone: s.undertone, skinL: skin ? skin[0] : null,
+      hairKey: hair ? classifyHair(hair) : "darkbrown",
+      source: "camera", edited: {},
+      measured: { sh:sh, wh:wh, frac:frac, skin:skin, hair:hair }
+    };
+  }
+
+  function applyTraits(t){
+    state.traits = t;
+    state.profile = deriveProfile(t);
+    state.bodyType = t.bodyType;
+  }
+
+  // ---------- scan flows ----------
+  function beginScan(){
+    var box = document.getElementById("consentBox");
+    if(box && !box.checked){ toast("Please agree to the private scan first"); return; }
+    if(!cam.running){ toast("The scanner is still loading, one moment"); return; }
+    if(cam.collector) return;
+    state.scanMode = "camera";
+    state.phase = "mirror-scan";
+    cam.lastMeas = null;
+    render();
+    setStatus("Hold still…");
+    cam.collector = {
+      items:[], need:30, start:performance.now(), timeout:16000,
+      onProgress:function(p){ setStatus(SCAN_STEPS[Math.min(4, Math.floor(p * 5))]); },
+      onWait:setStatus,
+      onDone:finishScan
+    };
+  }
+
+  function finishScan(items){
+    if(items.length < 6){
+      state.phase = "mirror-idle";
+      render();
+      toast("I couldn’t see your whole body. Step back onto the mark and try again");
+      return;
+    }
+    setStatus(SCAN_STEPS[5]);
+    var t = analyze(items);
+    setTimeout(function(){
+      applyTraits(t);
+      state.todayLook = bestOutfit();
+      state.adjustOpen = false;
+      state.phase = "mirror-result";
+      render();
+      if(t.heightSource !== "camera") toast("Set your height under Adjust your scan");
+    }, 700);
+  }
+
+  // Backup: the scripted v2 scan, for when the camera can't be used.
+  var scanTimer = null;
+  function demoScan(){
+    state.scanMode = "demo";
+    state.phase = "mirror-scan";
+    state.scanStep = 0;
+    render();
+    clearInterval(scanTimer);
+    scanTimer = setInterval(function(){
+      state.scanStep++;
+      if(state.scanStep >= SCAN_STEPS.length){
+        clearInterval(scanTimer);
+        applyTraits(JSON.parse(JSON.stringify(DEMO_TRAITS)));
+        state.todayLook = bestOutfit();
+        state.phase = "mirror-result";
+        render();
+        return;
+      }
+      render();
+    }, 750);
+  }
+
+  function calibrate(){
+    var input = document.getElementById("calH"), cm = parseFloat(input && input.value);
+    if(!(cm >= 120 && cm <= 220)){ toast("Enter the person’s real height in cm first"); return; }
+    if(!cam.running){ toast("Tap Start Camera first"); return; }
+    if(cam.collector) return;
+    toast("Hold still on the mark…");
+    cam.collector = {
+      items:[], need:20, start:performance.now(), timeout:12000,
+      onProgress:function(){ setStatus("Calibrating, hold still…"); },
+      onWait:setStatus,
+      onDone:function(items){
+        var fr = median(items.map(function(i){ return i.frac; }));
+        if(items.length < 6 || !fr){ toast("Couldn’t see a full body. Stand on the mark and try again"); return; }
+        state.calib = { k:cm / fr, cm:cm, at:Date.now() };
+        saveJSON(CALIB_KEY, state.calib);
+        render(true);
+        toast("Calibrated ✓ Heights are now measured");
+      }
+    };
+  }
+  function clearCalibration(){
+    state.calib = null;
+    try{ localStorage.removeItem(CALIB_KEY); }catch(e){}
+    render(true);
+  }
+
+  function rescan(){
+    state.phase = "mirror-idle";
+    render();
+  }
+
+  // ---------- customizing ----------
+  function refreshSuggestions(){
+    if(state.traits) state.profile = deriveProfile(state.traits);
+    if(state.profile) state.bodyType = state.profile.bodyType;
+    state.todayLook = bestOutfit();
+    render(true);
+  }
+  function setTrait(key, val){
+    if(!state.traits) return;
+    state.traits[key] = val;
+    state.traits.edited = state.traits.edited || {};
+    state.traits.edited[key] = true;
+    if(key === "skinDepth") state.traits.skinL = null;
+    refreshSuggestions();
+  }
+  function stepHeight(d){
+    if(!state.traits) return;
+    state.traits.heightCm = Math.max(130, Math.min(210, state.traits.heightCm + d));
+    state.traits.edited = state.traits.edited || {};
+    state.traits.edited.heightCm = true;
+    refreshSuggestions();
+  }
+  function setPref(key, val){
+    state.prefs[key] = val;
+    saveJSON(PREFS_KEY, state.prefs);
+    refreshSuggestions();
+  }
+
+  function sendToPhone(){
+    stopCamera();
+    state.phase = "app";
+    state.appTab = "today";
+    render();
+    toast("Outfit saved to your closet ✓");
+  }
+
+  function setTab(tab){ state.appTab = tab; state.shopPreview = null; render(); }
+
+  function shuffle(keepScroll){
+    var exclude = state.todayLook ? state.todayLook.map(function(i){ return i.id; }) : [];
+    var next = buildOutfit(state.closet, exclude, state.bodyType) || buildOutfit(state.closet, [], state.bodyType);
+    if(!next){ toast("Add a few more items to get outfit ideas"); return; }
+    state.todayLook = next;
+    render(keepScroll === true);
+  }
+
+  function saveLook(){
+    if(!state.todayLook) return;
+    state.savedLooks.push({ id: uid(), items: state.todayLook, date: new Date().toLocaleDateString(undefined,{month:"short", day:"numeric"}) });
+    saveStore();
+    toast("Look saved ✓");
+  }
+
+  function removeLook(id){
+    state.savedLooks = state.savedLooks.filter(function(l){ return l.id !== id; });
+    saveStore();
+    render();
+  }
+
+  function handlePhoto(ev){
+    var file = ev.target.files && ev.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e){
+      var img = new Image();
+      img.onload = function(){
+        var maxDim = 360;
+        var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        var canvas = document.createElement("canvas");
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        state.pendingPhoto = canvas.toDataURL("image/jpeg", 0.82);
+        render();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function addItem(){
+    var name = (document.getElementById("itName").value || "").trim();
+    var category = document.getElementById("itCat").value;
+    var family = document.getElementById("itFam").value;
+    if(!name){ toast("Give your item a name first"); return; }
+    state.closet.push({ id: uid(), name: name, category: category, family: family, photo: state.pendingPhoto });
+    state.pendingPhoto = null;
+    saveStore();
+    render();
+    toast("Added to your closet ✓");
+  }
+
+  function removeItem(id){
+    state.closet = state.closet.filter(function(i){ return i.id !== id; });
+    if(state.todayLook) state.todayLook = state.todayLook.filter(function(i){ return i.id !== id; });
+    saveStore();
+    render();
+  }
+
+  function setPeriod(p){ state.pricePeriod = p; render(); }
+  function openTryOn(storeId, idx){ state.shopPreview = { storeId: storeId, idx: idx }; state.previewBefore = false; render(); }
+  function setBefore(b){ state.previewBefore = b; render(); }
+  function closeTryOn(){ state.shopPreview = null; render(); }
+
+  window.DressMe = {
+    startCamera: startCamera,
+    demoScan: demoScan,
+    rescan: rescan,
+    calibrate: calibrate,
+    clearCalibration: clearCalibration,
+    setTrait: setTrait,
+    stepHeight: stepHeight,
+    setPref: setPref,
+    setAdjust: function(open){ state.adjustOpen = open; },
+    setSetup: function(open){ state.setupOpen = open; },
+    beginScan: beginScan,
+    sendToPhone: sendToPhone,
+    setTab: setTab,
+    shuffle: shuffle,
+    saveLook: saveLook,
+    removeLook: removeLook,
+    handlePhoto: handlePhoto,
+    addItem: addItem,
+    removeItem: removeItem,
+    setPeriod: setPeriod,
+    openTryOn: openTryOn,
+    closeTryOn: closeTryOn,
+    setBefore: setBefore,
+    toast: toast
+  };
+
+  function start(){
+    screenEl = document.getElementById("screen");
+    dotsEl = document.getElementById("dots");
+    tabbarEl = document.getElementById("tabbar");
+    toastEl = document.getElementById("toast");
+    render();
+  }
+
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})();
+</script>
+<script>
+  // Offline support once installed on the home screen
+  try{
+    if("serviceWorker" in navigator && location.protocol === "https:" && window.top === window){
+      window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+    }
+  }catch(e){}
+</script>
+</body>
+</html>
