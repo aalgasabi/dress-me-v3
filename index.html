@@ -1023,7 +1023,7 @@
       opts("Skin depth", "skinDepth", Object.keys(SKIN_LABEL).map(function(k){ return [k, SKIN_LABEL[k]]; }), t.skinDepth, "setTrait") +
       opts("Undertone", "undertone", UNDERTONES, t.undertone, "setTrait") +
       opts("Hair", "hairKey", Object.keys(HAIR).map(function(k){ return [k, HAIR[k]]; }), t.hairKey, "setTrait") +
-      (m ? '<p class="score-note">Scan readings: shoulders to hips '+m.sh.toFixed(2)+', waist to hips '+m.wh.toFixed(2)+'. These are estimates; loose clothing such as an abaya changes them, so adjust anything that looks off.</p>' : '') +
+      (m && m.sh != null ? '<p class="score-note">Scan readings: shoulders to hips '+m.sh.toFixed(2)+(m.wh != null ? ', waist to hips '+m.wh.toFixed(2) : ' (waist not read this time)')+'. These are estimates; loose clothing such as an abaya changes them, so adjust anything that looks off.</p>' : '') +
     '</details>';
   }
 
@@ -1321,7 +1321,15 @@
   // ======================================================================
   var cam = { stream:null, video:null, canvas:null, ctx:null, wrap:null, grab:null, gctx:null,
               landmarker:null, running:false, lastTs:-1, status:"Stand on the mark",
-              collector:null, lastMeas:null, error:null, slotW:0, slotH:0 };
+              collector:null, lastMeas:null, error:null, slotW:0, slotH:0, delegate:"", diag:null };
+  function resetDiag(){ cam.diag = { frames:0, poseOk:0, outline:0, noMeas:0, err:"", lastWhy:"" }; }
+  resetDiag();
+  function diagText(){
+    var d = cam.diag;
+    return "Scan details: " + d.frames + " frames, body in position in " + d.poseOk + ", measured " + (d.poseOk - d.noMeas) +
+      " (" + d.outline + " from the body outline), scanner on " + (cam.delegate || "?") +
+      (d.lastWhy ? ". Last hint: " + d.lastWhy : "") + (d.err ? ". Last error: " + d.err : "") + ".";
+  }
 
   var BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[28,30],[29,31],[30,32],[27,31],[28,32]];
 
@@ -1374,8 +1382,11 @@
                    runningMode:"VIDEO", numPoses:1, outputSegmentationMasks:true,
                    minPoseDetectionConfidence:0.5, minPosePresenceConfidence:0.5, minTrackingConfidence:0.5 };
         }
-        return v.PoseLandmarker.createFromOptions(fs, opts("GPU"))
-          .catch(function(){ return v.PoseLandmarker.createFromOptions(fs, opts("CPU")); });
+        // CPU first: its body outline (segmentation mask) is plain data that Safari can always read.
+        // Reading the mask back from the GPU can fail on iPad Safari, which made every scan frame fail.
+        return v.PoseLandmarker.createFromOptions(fs, opts("CPU"))
+          .then(function(lm){ cam.delegate = "CPU"; return lm; })
+          .catch(function(){ cam.delegate = "GPU"; return v.PoseLandmarker.createFromOptions(fs, opts("GPU")); });
       });
     }).then(function(lm){ cam.landmarker = lm; });
   }
@@ -1440,16 +1451,16 @@
     requestAnimationFrame(loop);
   }
 
-  function vis(p){ return p && (p.visibility === undefined || p.visibility > 0.5) && p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1; }
+  function vis(p, min){ return p && (p.visibility === undefined || p.visibility > (min || 0.5)) && p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1; }
 
   function poseCheck(lm){
     if(!lm) return { ok:false, msg:"Step in front of the mirror" };
     var core = [0,11,12,23,24];
     for(var i=0;i<core.length;i++) if(!vis(lm[core[i]])) return { ok:false, msg:"Face the mirror so I can see you" };
-    var feet = [27,28,29,30,31,32].filter(function(k){ return vis(lm[k]) && lm[k].y < 0.99; });
-    if(feet.length < 3) return { ok:false, msg:"Step back so your feet are in view" };
-    if(lm[0].y < 0.07) return { ok:false, msg:"Step back a little, your head is cut off" };
-    var span = Math.max(lm[27].y, lm[28].y) - lm[0].y;
+    var feet = [27,28,29,30,31,32].filter(function(k){ return vis(lm[k], 0.25) && lm[k].y < 0.995; });
+    if(feet.length < 2) return { ok:false, msg:"Step back so your feet are in view" };
+    if(lm[0].y < 0.04) return { ok:false, msg:"Step back a little, your head is cut off" };
+    var span = Math.max.apply(null, feet.map(function(k){ return lm[k].y; })) - lm[0].y;
     if(span < 0.42) return { ok:false, msg:"Step a little closer" };
     if(Math.abs(lm[11].x - lm[12].x) < 0.03) return { ok:false, msg:"Turn to face the mirror" };
     return { ok:true, msg:"You’re on the mark ✓" };
@@ -1464,11 +1475,17 @@
 
     var c = cam.collector;
     if(c){
-      if(check.ok && res.segmentationMasks && res.segmentationMasks[0]){
+      var dg = cam.diag;
+      dg.frames++;
+      if(check.ok){
+        dg.poseOk++;
         var m = null;
-        try{ m = measureFrame(lm, res.segmentationMasks[0]); }catch(e){}
-        if(m){ c.items.push(m); cam.lastMeas = m; c.onProgress(c.items.length / c.need); }
-      } else if(!check.ok){
+        try{ m = measureFrame(lm, res.segmentationMasks && res.segmentationMasks[0]); }
+        catch(e){ dg.err = String((e && e.message) || e); }
+        if(m){ c.items.push(m); cam.lastMeas = m; if(m.method === "outline") dg.outline++; c.onProgress(c.items.length / c.need); }
+        else dg.noMeas++;
+      } else {
+        dg.lastWhy = check.msg;
         c.onWait(check.msg);
       }
       if(cam.lastMeas && check.ok) drawMeasure(cam.lastMeas);
@@ -1508,6 +1525,7 @@
     ctx.textBaseline = "middle";
     [["Shoulders", m.rows.s], ["Waist", m.rows.w], ["Hips", m.rows.h]].forEach(function(r){
       var row = r[1]; if(!row) return;
+      if(row.l == null) return;
       var x1 = (1 - row.r) * W, x2 = (1 - row.l) * W, y = row.y * H;
       ctx.strokeStyle = "#F5C04A"; ctx.lineWidth = Math.max(2, W * 0.004);
       ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
@@ -1556,10 +1574,13 @@
     return Ls.length >= 4 ? [median(Ls), median(As), median(Bs)] : null;
   }
 
-  function measureFrame(lm, mask){
+  // Body outline measurements (best): silhouette widths at shoulders, waist and hips.
+  function outlineMeasure(lm, mask){
+    if(!mask) throw new Error("no body outline from the scanner");
     var mw = mask.width, mh = mask.height, m = mask.getAsFloat32Array();
+    if(!m || !m.length || !mw || !mh) throw new Error("empty body outline");
     function at(x, y){ x = x|0; y = y|0; return (x < 0 || y < 0 || x >= mw || y >= mh) ? 0 : m[y*mw + x]; }
-    // Width of the body silhouette at one row, keeping only the run that contains the body's centre line
+    // Width of the silhouette at one row, keeping only the run that contains the body's centre line
     // (so arms held slightly out are not counted).
     function run(yN, cxN){
       var y = Math.round(yN * mh), cx = Math.round(cxN * mw);
@@ -1574,35 +1595,55 @@
       while(r < mw-1 && at(r+1, y) >= 0.5) r++;
       return { w:r - l + 1, l:l / mw, r:(r + 1) / mw, y:yN };
     }
-
     var sy = (lm[11].y + lm[12].y) / 2, hy = (lm[23].y + lm[24].y) / 2, T = hy - sy;
-    if(T <= 0.02) return null;
     var sx = (lm[11].x + lm[12].x) / 2, hx = (lm[23].x + lm[24].x) / 2;
     var cxAt = function(k){ return sx + (hx - sx) * k; };
-
-    var S = run(sy + 0.06*T, cxAt(0.06));
-    var Wst = null, Hip = null;
+    var S = run(sy + 0.06*T, cxAt(0.06)), Wst = null, Hip = null;
     for(var k=0.45; k<=0.86; k+=0.04){ var r1 = run(sy + k*T, cxAt(k)); if(r1 && (!Wst || r1.w < Wst.w)) Wst = r1; }
     for(var j=-0.05; j<=0.26; j+=0.03){ var r2 = run(hy + j*T, hx); if(r2 && (!Hip || r2.w > Hip.w)) Hip = r2; }
-    if(!S || !Wst || !Hip || Hip.w < 4) return null;
-
-    // Height: top of the head (from the silhouette) to the lowest foot point.
-    var noseX = lm[0].x, top = null;
+    if(!S || !Wst || !Hip || Hip.w < 4) throw new Error("body outline too faint at shoulders, waist or hips");
+    var top = null;
     for(var dx=-0.015; dx<=0.015; dx+=0.005){
-      var col = Math.round((noseX + dx) * mw), lim = Math.round(lm[0].y * mh);
+      var col = Math.round((lm[0].x + dx) * mw), lim = Math.round(lm[0].y * mh);
       for(var yy=0; yy<lim; yy++){ if(at(col, yy) >= 0.5){ if(top === null || yy < top) top = yy; break; } }
     }
-    var foot = Math.max.apply(null, [27,28,29,30,31,32].filter(function(k){ return vis(lm[k]); }).map(function(k){ return lm[k].y; }));
-    var headTop = top === null ? null : top / mh;
-    var frac = headTop === null ? null : foot - headTop;
+    return { sh:S.w / Hip.w, wh:Wst.w / Hip.w, headTop: top === null ? null : top / mh, rows:{ s:S, w:Wst, h:Hip } };
+  }
+
+  // Backup when the outline isn't available: proportions from the skeleton points.
+  // Joint centres sit inside the body, so they are scaled to match outline widths roughly.
+  function landmarkMeasure(lm){
+    var d = function(a, b){ return Math.hypot(a.x - b.x, a.y - b.y); };
+    var shJ = d(lm[11], lm[12]), hipJ = d(lm[23], lm[24]);
+    if(hipJ < 0.005) throw new Error("hips not clear");
+    var sh = (shJ / hipJ) * 0.7;
+    var sy = (lm[11].y + lm[12].y) / 2;
+    var headTop = Math.max(0, lm[0].y - (sy - lm[0].y) * 0.65);
+    var hy = (lm[23].y + lm[24].y) / 2;
+    var row = function(y, half, cx){ return { l:cx - half, r:cx + half, y:y }; };
+    var sx = (lm[11].x + lm[12].x) / 2, hx = (lm[23].x + lm[24].x) / 2;
+    return { sh:sh, wh:null, headTop:headTop,
+             rows:{ s:row(sy, shJ * 0.62, sx), w:null, h:row(hy + (hy - sy) * 0.08, hipJ * 0.8, hx) } };
+  }
+
+  function measureFrame(lm, mask){
+    var sy = (lm[11].y + lm[12].y) / 2, hy = (lm[23].y + lm[24].y) / 2;
+    if(hy - sy <= 0.02) throw new Error("torso too small, step closer");
+    var shape, method = "outline";
+    try{ shape = outlineMeasure(lm, mask); }
+    catch(e){ cam.diag.err = String((e && e.message) || e); shape = landmarkMeasure(lm); method = "points"; }
+    var footPts = [27,28,29,30,31,32].filter(function(k){ return vis(lm[k], 0.25); }).map(function(k){ return lm[k].y; });
+    var foot = footPts.length ? Math.max.apply(null, footPts) : null;
+    var headTop = shape.headTop;
+    var frac = (headTop === null || foot === null) ? null : foot - headTop;
 
     // Colors: copy this frame, then sample the cheeks (skin) and the top of the head (hair / hijab).
-    var GW = cam.grab.width, GH = cam.grab.height;
+    var GW = cam.grab.width, GH = cam.grab.height, skin = null, hair = null;
+    try{
     cam.gctx.drawImage(cam.video, 0, 0, GW, GH);
     var px = function(p){ return { x:p.x * GW, y:p.y * GH }; };
     var nose = px(lm[0]), eL = px(lm[2]), eR = px(lm[5]), mL = px(lm[9]), mR = px(lm[10]);
     var eyeD = Math.hypot(eL.x - eR.x, eL.y - eR.y);
-    var skin = null, hair = null;
     if(eyeD > 6){
       var rr = Math.max(2, eyeD * 0.2), samples = [];
       [[eL, mL], [eR, mR]].forEach(function(pair){
@@ -1617,13 +1658,16 @@
         hair = regionLab(nose.x - eyeD * 0.6, topPx + headH * 0.04, eyeD * 1.2, headH * 0.12, 0, 100);
       }
     }
+    }catch(e){ cam.diag.err = "color: " + String((e && e.message) || e); }
 
-    return { sh:S.w / Hip.w, wh:Wst.w / Hip.w, frac:frac, skin:skin, hair:hair,
-             headTop:headTop, foot:foot, rows:{ s:S, w:Wst, h:Hip } };
+    return { sh:shape.sh, wh:shape.wh, frac:frac, skin:skin, hair:hair, method:method,
+             headTop:headTop, foot:foot, rows:shape.rows };
   }
 
   // ---------- readings → traits ----------
   function classifyShape(sh, wh){
+    if(sh == null) return "rectangle";
+    if(wh == null){ return sh < 1.0 ? "pear" : (sh > 1.22 ? "invertedTriangle" : "rectangle"); }
     if(wh >= 0.88) return "apple";
     if(sh < 1.0) return "pear";
     if(sh > 1.22) return "invertedTriangle";
@@ -1682,6 +1726,8 @@
     state.scanMode = "camera";
     state.phase = "mirror-scan";
     cam.lastMeas = null;
+    cam.error = null;
+    resetDiag();
     render();
     setStatus("Hold still…");
     cam.collector = {
@@ -1694,9 +1740,10 @@
 
   function finishScan(items){
     if(items.length < 6){
+      cam.error = "The scan didn’t get enough readings. " + diagText();
       state.phase = "mirror-idle";
       render();
-      toast("I couldn’t see your whole body. Step back onto the mark and try again");
+      toast("Scan didn’t finish, see the details under the mirror");
       return;
     }
     setStatus(SCAN_STEPS[5]);
@@ -1739,6 +1786,7 @@
     if(!cam.running){ toast("Tap Start Camera first"); return; }
     if(cam.collector) return;
     toast("Hold still on the mark…");
+    resetDiag();
     cam.collector = {
       items:[], need:20, start:performance.now(), timeout:12000,
       onProgress:function(){ setStatus("Calibrating, hold still…"); },
