@@ -25,6 +25,9 @@ Search for these names:
 - `deriveProfile`, `PAL`: color palettes and combos
 - `prefScore`, `OCC_WORDS`, `modestBad`: occasion, style and modesty ranking
 - `diagText`: the "Scan details" message shown when a scan fails
+- `rightHandUp`, `handTriggered`, `HAND_HOLD_MS`: the raise-your-right-hand start (toggle in Mirror setup)
+- `heightFromSpan`: turns the head-to-feet span into cm and writes the reason shown under Adjust your scan
+- `manualSetup`, `setHeight`: entering features by hand (no camera)
 
 ## Publishing changes
 The camera only works over https, so test on the live site:
@@ -41,6 +44,11 @@ GitHub Pages updates in about 1 to 2 minutes. Then reload the page on the iPad, 
 ## Status (15 Dec 2026)
 - Fixed: the scan was ending with "couldn't see your whole body". The scanner now runs on CPU, falls back to skeleton points, and shows "Scan details" when it fails.
 - Needs a real test on the iPad after that fix.
+
+## Status (16 Dec 2026)
+- Height always showing 160 cm: 160 is the fallback when height isn't measured. Most likely cause: frames were measured while people were still walking to the mark, so the calibration (or the scan) was off and the reading got thrown out. Now the scan waits until you are still with arms down, and the app says why height wasn't measured.
+- **Redo the calibration once** after this update (older calibrations may be bad).
+- New: raise your right hand to start a scan or calibration; type height directly; "Enter my details instead".
 
 ## To-do / known fixes
 - [ ] Confirm the camera scan completes on the 13" iPad Pro (send the "Scan details" text if not)

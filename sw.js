@@ -1,6 +1,6 @@
 // Dress Me v3. Pages: network first so updates show up. Scanner files (large, never change): cache first.
 // Everything is saved after the first visit, so the mirror still works with no Wi-Fi at the venue.
-const CACHE = "dressme-v3-2";
+const CACHE = "dressme-v3-3";
 const CORE = ["./", "./index.html", "./icon-180.png", "./icon-512.png", "./manifest.webmanifest"];
 const SCANNER = ["./vendor/vision_bundle.mjs", "./vendor/pose_landmarker_full.task",
   "./vendor/wasm/vision_wasm_internal.js", "./vendor/wasm/vision_wasm_internal.wasm"];

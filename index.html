@@ -266,6 +266,8 @@
   .opt.on{background:var(--brand); color:#fff; font-weight:600;}
   .stepper{display:flex; align-items:center; gap:10px;}
   .stepper button{width:38px; height:38px; border-radius:50%; border:none; background:var(--brand-soft); color:var(--brand); font-size:20px; font-weight:700; cursor:pointer; line-height:1;}
+  .stepper .height-in{width:84px; min-height:40px; background:var(--bg); border:none; border-radius:12px; color:var(--text); text-align:center; font:600 17px/1.2 var(--display);}
+  .stepper .unit{font-size:13px; color:var(--sub);}
   .stepper b{min-width:130px; text-align:center; font:600 15px/1.3 var(--display);}
   .switch-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; font-size:14px;}
   .switch{position:relative; width:50px; height:30px; flex-shrink:0;}
@@ -959,8 +961,10 @@
     var c = state.calib;
     return '<details class="add-card"'+(state.setupOpen ? ' open' : '')+' ontoggle="DressMe.setSetup(this.open)">' +
       '<summary>Mirror setup: height calibration</summary>' +
-      '<p class="score-note">A camera can’t know how far away you stand, so height needs one calibration. Put a tape mark on the floor about 2 metres from the iPad. Have someone whose height you know stand on it, enter their height and tap Calibrate. After that, anyone on the same mark gets their height measured.</p>' +
-      '<p class="score-note"><b>Status:</b> '+(c ? 'Calibrated ✓ with a '+c.cm+' cm person on '+new Date(c.at).toLocaleDateString(undefined,{month:"short",day:"numeric"}) : 'Not calibrated yet, so height is set by hand after the scan')+'</p>' +
+      '<div class="switch-row" style="margin-top:4px"><span><b>Raise right hand to start</b><br><small style="color:var(--sub)">No-touch start: on the mark, hold your right hand above your head for a second</small></span>' +
+      '<label class="switch"><input type="checkbox" aria-label="Raise right hand to start"'+(state.prefs.handStart !== false ? ' checked' : '')+' onchange="DressMe.setHandStart(this.checked)"><span></span></label></div>' +
+      '<p class="score-note">A camera can’t know how far away you stand, so height needs one calibration. Put a tape mark on the floor about 2 metres from the iPad. Enter the height of someone you know, tap Calibrate, then they stand on the mark'+(state.prefs.handStart !== false ? ' and raise their right hand' : '')+' and hold still. After that, anyone on the same mark gets their height measured. Calibrate again if the iPad is moved or turned.</p>' +
+      '<p class="score-note"><b>Status:</b> '+(c ? 'Calibrated ✓ with a '+c.cm+' cm person on '+new Date(c.at).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(c.frac ? ' (they filled '+Math.round(c.frac*100)+'% of the frame'+(c.aspect ? ', iPad in '+(c.aspect > 1 ? 'landscape' : 'portrait') : '')+')' : ' (older calibration: please redo it, it may have been taken while moving)') : 'Not calibrated yet, so height is set by hand after the scan')+'</p>' +
       '<div class="field"><label for="calH">Height of the person on the mark (cm)</label><input type="number" id="calH" inputmode="numeric" min="120" max="220" placeholder="e.g. 163"></div>' +
       '<div class="btnrow">' +
         '<button class="btn btn-primary" onclick="DressMe.calibrate()">Calibrate</button>' +
@@ -973,12 +977,13 @@
     var live = state.camOn;
     return '' +
       '<h1 class="screen-title">Stand in front<br>of your mirror</h1>' +
-      '<p class="screen-sub">'+(live ? 'Stand on the mark about 2 metres back so your whole body is in view.' : 'Your mirror reads body shape, height, skin tone and hair color.')+'</p>' +
+      '<p class="screen-sub">'+(live ? 'Stand on the mark about 2 metres back so your whole body is in view'+(state.prefs.handStart !== false ? ', then raise your right hand to start.' : '.') : 'Your mirror reads body shape, height, skin tone and hair color.')+'</p>' +
       (live ? camFrame() : '<div class="mirror-frame">' + penguinGuide() + '<div class="scan-status" style="top:12px; bottom:auto;">Stand on the mark</div></div>') +
       (cam.error ? '<div class="notice">'+escapeHtml(cam.error)+'</div>' : '') +
       '<label class="consent"><input type="checkbox" id="consentBox" checked> I agree to a quick private style scan. The scan runs on this device, no photos are saved or sent, and I can delete my data anytime (CITRA compliant).</label>' +
       (live ? '<button class="btn btn-primary" onclick="DressMe.beginScan()">Begin Scan</button>'
             : '<button class="btn btn-primary" onclick="DressMe.startCamera()">Start Camera</button>') +
+      '<button class="linkbtn" onclick="DressMe.manualSetup()">Enter my details instead (no camera)</button>' +
       '<button class="linkbtn" onclick="DressMe.demoScan()">Use demo scan instead</button>' +
       setupCard();
   }
@@ -1008,6 +1013,7 @@
     var t = state.traits;
     if(!t || t.source === "demo") return "";
     if(t.edited && t.edited[k]) return '<span class="measure-tag">Adjusted</span>';
+    if(t.source === "manual") return '<span class="measure-tag">Set me</span>';
     if(k === "heightCm" && t.heightSource !== "camera") return '<span class="measure-tag">Set me</span>';
     return '<span class="measure-tag">Scanned</span>';
   }
@@ -1015,11 +1021,13 @@
   function adjustCard(){
     var t = state.traits, m = t.measured;
     return '<details class="add-card"'+(state.adjustOpen ? ' open' : '')+' ontoggle="DressMe.setAdjust(this.open)">' +
-      '<summary>Not quite right? Adjust your scan</summary>' +
+      '<summary>'+(t.source === "manual" ? 'Your features' : 'Not quite right? Adjust your scan')+'</summary>' +
       opts("Body shape", "bodyType", BODY_TYPE_KEYS.map(function(k){ return [k, BODY_TYPES[k].label]; }), t.bodyType, "setTrait") +
       '<div class="optgroup"><small>Height</small><div class="stepper">' +
-        '<button onclick="DressMe.stepHeight(-1)" aria-label="Shorter">−</button><b>'+cmText(t.heightCm)+'</b>' +
-        '<button onclick="DressMe.stepHeight(1)" aria-label="Taller">+</button></div></div>' +
+        '<button onclick="DressMe.stepHeight(-1)" aria-label="Shorter">−</button>' +
+        '<input class="height-in" type="number" inputmode="numeric" min="120" max="220" value="'+t.heightCm+'" aria-label="Height in cm" onchange="DressMe.setHeight(this.value)"><span class="unit">cm</span>' +
+        '<button onclick="DressMe.stepHeight(1)" aria-label="Taller">+</button><small class="unit">'+cmText(t.heightCm).split(" · ")[0]+'</small></div>' +
+        (t.heightNote && !(t.edited && t.edited.heightCm) ? '<p class="score-note">'+escapeHtml(t.heightNote)+'</p>' : '') + '</div>' +
       opts("Skin depth", "skinDepth", Object.keys(SKIN_LABEL).map(function(k){ return [k, SKIN_LABEL[k]]; }), t.skinDepth, "setTrait") +
       opts("Undertone", "undertone", UNDERTONES, t.undertone, "setTrait") +
       opts("Hair", "hairKey", Object.keys(HAIR).map(function(k){ return [k, HAIR[k]]; }), t.hairKey, "setTrait") +
@@ -1426,6 +1434,7 @@
   function stopCamera(){
     cam.running = false;
     cam.collector = null;
+    cam.pendingCalib = null; cam.handSince = 0;
     if(cam.stream){ cam.stream.getTracks().forEach(function(t){ t.stop(); }); }
     cam.stream = null;
     if(cam.video) cam.video.srcObject = null;
@@ -1477,6 +1486,15 @@
     if(c){
       var dg = cam.diag;
       dg.frames++;
+      // Only measure once the arms are down and the person has stopped moving.
+      // (Frames taken while someone walks back to the mark gave wrong heights.)
+      if(check.ok && armsUp(lm)){ check = { ok:false, msg:"Lower your arms, slightly away from your sides" }; }
+      if(check.ok){
+        var sp = bodySpan(lm);
+        c.hist.push(sp); if(c.hist.length > 12) c.hist.shift();
+        var hs = c.hist.slice().sort(function(a,b){ return a-b; });
+        if(c.hist.length < 12 || (hs[hs.length-1] - hs[0]) / hs[6] > 0.035) check = { ok:false, msg:"Hold still…" };
+      } else c.hist = [];
       if(check.ok){
         dg.poseOk++;
         var m = null;
@@ -1493,9 +1511,53 @@
         cam.collector = null;
         c.onDone(c.items);
       }
+    } else if(state.phase === "mirror-idle" && handStartOn()){
+      // No-touch start: stand on the mark and raise your right hand for about a second.
+      var up = check.ok && rightHandUp(lm), now = performance.now();
+      if(up){
+        if(!cam.handSince) cam.handSince = now;
+        if(now - cam.handSince >= HAND_HOLD_MS){ cam.handSince = 0; up = false; handTriggered(); }
+        else setStatus("Keep your hand up…");
+      } else {
+        cam.handSince = 0;
+        setStatus(check.ok ? (cam.pendingCalib ? "On the mark ✓ Raise your right hand to calibrate" : "You’re on the mark ✓ Raise your right hand to start") : check.msg);
+      }
+      if(up && lm[16]) drawHand(lm[16]);
     } else {
+      cam.handSince = 0;
       setStatus(check.ok ? (state.phase === "mirror-idle" ? "You’re on the mark ✓ Tap Begin Scan" : check.msg) : check.msg);
     }
+  }
+
+  // MediaPipe names landmarks from the person's own point of view: 16 is their right wrist.
+  var HAND_HOLD_MS = 1000;
+  function handStartOn(){ return state.prefs.handStart !== false; }
+  function rightHandUp(lm){
+    var w = lm[16], sh = lm[12];
+    return !!(w && sh && w.visibility > 0.5 && w.y < lm[0].y && w.y < sh.y - 0.05);
+  }
+  function armsUp(lm){
+    var sy = Math.min(lm[11].y, lm[12].y);
+    return [15,16].some(function(k){ var w = lm[k]; return w && w.visibility > 0.5 && w.y < sy; });
+  }
+  // Head-to-feet span as a share of the frame height, from the skeleton (used to check stillness).
+  function bodySpan(lm){
+    var feet = [27,28,29,30,31,32].filter(function(k){ return vis(lm[k], 0.25); }).map(function(k){ return lm[k].y; });
+    return (feet.length ? Math.max.apply(null, feet) : 1) - lm[0].y;
+  }
+  function drawHand(p){
+    var W = cam.canvas.width, H = cam.canvas.height, ctx = cam.ctx;
+    var held = Math.min(1, (performance.now() - cam.handSince) / HAND_HOLD_MS);
+    var x = (1 - p.x) * W, y = p.y * H, r = Math.max(28, W * 0.035);
+    ctx.lineWidth = Math.max(4, W * 0.006);
+    ctx.strokeStyle = "rgba(255,255,255,.35)";
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "#F5C04A";
+    ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + held * Math.PI * 2); ctx.stroke();
+  }
+  function handTriggered(){
+    if(cam.pendingCalib){ var cm = cam.pendingCalib; cam.pendingCalib = null; runCalibration(cm); }
+    else beginScan();
   }
 
   function drawSkeleton(lm, ok){
@@ -1635,6 +1697,7 @@
     var footPts = [27,28,29,30,31,32].filter(function(k){ return vis(lm[k], 0.25); }).map(function(k){ return lm[k].y; });
     var foot = footPts.length ? Math.max.apply(null, footPts) : null;
     var headTop = shape.headTop;
+    if(headTop === null) headTop = Math.max(0, lm[0].y - (sy - lm[0].y) * 0.65);   // outline missed the head: estimate from the face
     var frac = (headTop === null || foot === null) ? null : foot - headTop;
 
     // Colors: copy this frame, then sample the cheeks (skin) and the top of the head (hair / hijab).
@@ -1698,17 +1761,34 @@
     var skin = sk.length ? [0,1,2].map(function(k){ return median(sk.map(function(i){ return i.skin[k]; })); }) : null;
     var hair = hr.length ? [0,1,2].map(function(k){ return median(hr.map(function(i){ return i.hair[k]; })); }) : null;
     var s = skin ? classifySkin(skin) : { depth:"medium", undertone:"neutral" };
-    var measuredH = state.calib && frac ? Math.round(state.calib.k * frac) : null;
-    if(measuredH && (measuredH < 120 || measuredH > 215)) measuredH = null;
+    var hm = heightFromSpan(frac);
+    var measuredH = hm.cm;
     return {
       bodyType: classifyShape(sh, wh),
       heightCm: measuredH || (state.traits && state.traits.heightCm) || 160,
       heightSource: measuredH ? "camera" : "default",
+      heightNote: hm.note,
       skinDepth: s.depth, undertone: s.undertone, skinL: skin ? skin[0] : null,
       hairKey: hair ? classifyHair(hair) : "darkbrown",
       source: "camera", edited: {},
       measured: { sh:sh, wh:wh, frac:frac, skin:skin, hair:hair }
     };
+  }
+
+  function frameAspect(){ var v = cam.video; return v && v.videoHeight ? v.videoWidth / v.videoHeight : null; }
+
+  // Height = calibration factor × how much of the frame the body fills (top of head to feet).
+  // Always returns a note saying what happened, so a fallback height is never silent.
+  function heightFromSpan(frac){
+    var c = state.calib;
+    if(!c || !c.k) return { cm:null, note:"Not measured: the mirror isn’t calibrated yet (open Mirror setup under the camera)." };
+    if(!frac) return { cm:null, note:"Not measured: the scan couldn’t see the top of your head and your feet at the same time." };
+    var asp = frameAspect();
+    if(c.aspect && asp && Math.abs(asp - c.aspect) / c.aspect > 0.05)
+      return { cm:null, note:"Not measured: the iPad was turned since calibration ("+(c.aspect > 1 ? "landscape" : "portrait")+" then, "+(asp > 1 ? "landscape" : "portrait")+" now). Calibrate again in this position." };
+    var cm = Math.round(c.k * frac), how = "body filled "+Math.round(frac * 100)+"% of the frame (calibration: "+c.cm+" cm filled "+Math.round(c.cm / c.k * 100)+"%)";
+    if(cm < 120 || cm > 215) return { cm:null, note:"Not measured: the reading came out at "+cm+" cm, which can’t be right; "+how+". Stand exactly on the mark, or calibrate again." };
+    return { cm:cm, note:"Measured "+cm+" cm: "+how+"." };
   }
 
   function applyTraits(t){
@@ -1730,8 +1810,9 @@
     resetDiag();
     render();
     setStatus("Hold still…");
+    cam.pendingCalib = null;
     cam.collector = {
-      items:[], need:30, start:performance.now(), timeout:16000,
+      items:[], hist:[], need:30, start:performance.now(), timeout:20000,
       onProgress:function(p){ setStatus(SCAN_STEPS[Math.min(4, Math.floor(p * 5))]); },
       onWait:setStatus,
       onDone:finishScan
@@ -1754,7 +1835,7 @@
       state.adjustOpen = false;
       state.phase = "mirror-result";
       render();
-      if(t.heightSource !== "camera") toast("Set your height under Adjust your scan");
+      if(t.heightSource !== "camera") toast("Height wasn’t measured, see Adjust your scan");
     }, 700);
   }
 
@@ -1785,19 +1866,30 @@
     if(!(cm >= 120 && cm <= 220)){ toast("Enter the person’s real height in cm first"); return; }
     if(!cam.running){ toast("Tap Start Camera first"); return; }
     if(cam.collector) return;
+    if(handStartOn()){
+      // The person tapping is usually not the one on the mark, so wait for them to get there.
+      cam.pendingCalib = cm;
+      toast("Now stand on the mark and raise your right hand");
+      setStatus("Stand on the mark, then raise your right hand to calibrate");
+      return;
+    }
+    runCalibration(cm);
+  }
+  function runCalibration(cm){
+    if(cam.collector) return;
     toast("Hold still on the mark…");
     resetDiag();
     cam.collector = {
-      items:[], need:20, start:performance.now(), timeout:12000,
+      items:[], hist:[], need:20, start:performance.now(), timeout:15000,
       onProgress:function(){ setStatus("Calibrating, hold still…"); },
       onWait:setStatus,
       onDone:function(items){
         var fr = median(items.map(function(i){ return i.frac; }));
-        if(items.length < 6 || !fr){ toast("Couldn’t see a full body. Stand on the mark and try again"); return; }
-        state.calib = { k:cm / fr, cm:cm, at:Date.now() };
+        if(items.length < 6 || !fr){ toast("Calibration failed: stand still on the mark with your whole body in view"); setStatus("Calibration failed, try again"); return; }
+        state.calib = { k:cm / fr, cm:cm, at:Date.now(), frac:fr, aspect:frameAspect() };
         saveJSON(CALIB_KEY, state.calib);
         render(true);
-        toast("Calibrated ✓ Heights are now measured");
+        toast("Calibrated ✓ "+cm+" cm person filled "+Math.round(fr * 100)+"% of the frame");
       }
     };
   }
@@ -1829,10 +1921,30 @@
   }
   function stepHeight(d){
     if(!state.traits) return;
-    state.traits.heightCm = Math.max(130, Math.min(210, state.traits.heightCm + d));
+    state.traits.heightCm = Math.max(120, Math.min(220, state.traits.heightCm + d));
     state.traits.edited = state.traits.edited || {};
     state.traits.edited.heightCm = true;
     refreshSuggestions();
+  }
+  function setHeight(v){
+    if(!state.traits) return;
+    var cm = Math.round(parseFloat(v));
+    if(!(cm >= 120 && cm <= 220)){ toast("Enter a height between 120 and 220 cm"); render(true); return; }
+    state.traits.heightCm = cm;
+    state.traits.edited = state.traits.edited || {};
+    state.traits.edited.heightCm = true;
+    refreshSuggestions();
+  }
+  // Skip the camera: set every feature by hand and get the same suggestions.
+  function manualSetup(){
+    var t = JSON.parse(JSON.stringify(DEMO_TRAITS));
+    t.source = "manual"; t.heightSource = "manual"; t.heightCm = 160;
+    applyTraits(t);
+    state.todayLook = bestOutfit();
+    state.adjustOpen = true;
+    state.phase = "mirror-result";
+    render();
+    toast("Set your features below, suggestions update as you go");
   }
   function setPref(key, val){
     state.prefs[key] = val;
@@ -1925,6 +2037,9 @@
     clearCalibration: clearCalibration,
     setTrait: setTrait,
     stepHeight: stepHeight,
+    setHeight: setHeight,
+    manualSetup: manualSetup,
+    setHandStart: function(on){ state.prefs.handStart = on; saveJSON(PREFS_KEY, state.prefs); if(!on) cam.pendingCalib = null; render(true); },
     setPref: setPref,
     setAdjust: function(open){ state.adjustOpen = open; },
     setSetup: function(open){ state.setupOpen = open; },
